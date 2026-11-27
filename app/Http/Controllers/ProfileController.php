@@ -81,17 +81,27 @@ class ProfileController extends Controller
         if (!empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
         }
+
+        // Store uploaded avatar for both Trainer and Member
+        $uploadedAvatarPath = null;
+        if ($request->hasFile('foto')) {
+            if ($user->avatar) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+            $uploadedAvatarPath = $request->file('foto')->store('avatars', 'public');
+            $user->avatar = $uploadedAvatarPath;
+        }
         $user->save();
 
         // Update Member Profile if member
         if ($user->isMember()) {
             $profile = MemberProfile::firstOrNew(['user_id' => $user->id]);
 
-            if ($request->hasFile('foto')) {
+            if ($uploadedAvatarPath) {
                 if ($profile->foto) {
                     Storage::disk('public')->delete($profile->foto);
                 }
-                $profile->foto = $request->file('foto')->store('avatars', 'public');
+                $profile->foto = $uploadedAvatarPath;
             }
 
             if ($request->hasFile('cv')) {

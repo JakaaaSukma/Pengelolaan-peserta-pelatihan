@@ -1,75 +1,37 @@
-<nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/90 dark:bg-surface-container-low/95 border-t border-slate-200/50 dark:border-white/10 z-40 px-1 flex items-center justify-around shadow-lg">
+<nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface-elevated border-t border-rule z-40 px-1 flex items-center justify-around" aria-label="Navigasi Bawah Mobile">
     @if(Auth::user()->isMember())
-        <a href="{{ route('member.dashboard') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.dashboard') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">dashboard</span>
-            <span class="text-[9px]">Dashboard</span>
-        </a>
-
-        <a href="{{ route('member.modules.index') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.modules.*') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">library_books</span>
-            <span class="text-[9px]">Modul</span>
-        </a>
-
-        <a href="{{ route('member.buku-saku') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.buku-saku') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">menu_book</span>
-            <span class="text-[9px]">Buku Saku</span>
-        </a>
-
-        <a href="{{ route('member.jadwal-pelatihan') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.jadwal-pelatihan') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">school</span>
-            <span class="text-[9px]">Pelatihan</span>
-        </a>
-
-        <a href="{{ route('member.jadwal-interview') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.jadwal-interview') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">contact_mail</span>
-            <span class="text-[9px]">Interview</span>
-        </a>
-
-        <a href="{{ route('member.profile') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('member.profile') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">person</span>
-            <span class="text-[9px]">Profil</span>
-        </a>
+        @php
+            $bottomItems = [
+                ['route' => 'member.dashboard', 'match' => 'member.dashboard', 'icon' => 'dashboard', 'label' => 'Dashboard'],
+                ['route' => 'member.modules.index', 'match' => 'member.modules.*', 'icon' => 'library_books', 'label' => 'Modul'],
+                ['route' => 'member.buku-saku', 'match' => 'member.buku-saku', 'icon' => 'menu_book', 'label' => 'Buku Saku'],
+                ['route' => 'member.jadwal-pelatihan', 'match' => 'member.jadwal-pelatihan', 'icon' => 'school', 'label' => 'Pelatihan'],
+                ['route' => 'member.jadwal-interview', 'match' => 'member.jadwal-interview', 'icon' => 'contact_mail', 'label' => 'Interview'],
+                ['route' => 'member.profile', 'match' => 'member.profile', 'icon' => 'person', 'label' => 'Profil'],
+            ];
+        @endphp
     @else
-        <a href="{{ route('trainer.dashboard') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.dashboard') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">dashboard</span>
-            <span class="text-[9px]">Dashboard</span>
-        </a>
-
-        <a href="{{ route('trainer.members.index') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.members.*') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">group</span>
-            <span class="text-[9px]">Member</span>
-        </a>
-
-        <a href="{{ route('trainer.trainings.index') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.trainings.*') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
-            <span class="text-[9px]">Pelatihan</span>
-        </a>
-
-        <a href="{{ route('trainer.modules.index') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.modules.*') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">library_books</span>
-            <span class="text-[9px]">Modul</span>
-        </a>
-
-        <a href="{{ route('trainer.interviews.index') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.interviews.*') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">fact_check</span>
-            <span class="text-[9px]">Interview</span>
-        </a>
-
-        <a href="{{ route('trainer.profile') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl transition-all {{ request()->routeIs('trainer.profile') ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-on-surface-variant' }}">
-            <span class="material-symbols-outlined text-[20px]">person</span>
-            <span class="text-[9px]">Profil</span>
-        </a>
+        @php
+            $bottomItems = [
+                ['route' => 'trainer.dashboard', 'match' => 'trainer.dashboard', 'icon' => 'dashboard', 'label' => 'Dashboard'],
+                ['route' => 'trainer.members.index', 'match' => 'trainer.members.*', 'icon' => 'group', 'label' => 'Member'],
+                ['route' => 'trainer.trainings.index', 'match' => 'trainer.trainings.*', 'icon' => 'calendar_month', 'label' => 'Pelatihan'],
+                ['route' => 'trainer.modules.index', 'match' => 'trainer.modules.*', 'icon' => 'library_books', 'label' => 'Modul'],
+                ['route' => 'trainer.interviews.index', 'match' => 'trainer.interviews.*', 'icon' => 'fact_check', 'label' => 'Interview'],
+                ['route' => 'trainer.profile', 'match' => 'trainer.profile', 'icon' => 'person', 'label' => 'Profil'],
+            ];
+        @endphp
     @endif
+
+    @foreach($bottomItems as $item)
+        @php $isActive = request()->routeIs($item['match']); @endphp
+        <a href="{{ route($item['route']) }}"
+           class="relative h-full flex-1 flex flex-col items-center justify-center gap-1 transition-colors duration-120 ease-swiss {{ $isActive ? 'text-accent-text font-semibold' : 'text-ink-muted hover:text-ink' }}">
+            @if($isActive)
+                <span class="absolute top-0 left-0 right-0 h-[2px] bg-accent"></span>
+            @endif
+            <span class="material-symbols-outlined text-[18px]">{{ $item['icon'] }}</span>
+            <span class="font-mono text-[9px] uppercase tracking-[0.06em] leading-none">{{ $item['label'] }}</span>
+        </a>
+    @endforeach
 </nav>

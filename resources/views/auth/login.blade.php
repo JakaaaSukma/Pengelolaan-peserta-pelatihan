@@ -15,42 +15,42 @@
             }
         }
     }">
-        <div class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-            <!-- Decorative Red Accent Gradient Line -->
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-600 via-rose-500 to-red-800"></div>
-
+        <div class="swiss-panel border-t-2 border-t-accent p-6 sm:p-8">
             <!-- Header Title -->
-            <div class="text-center mb-6 pt-2">
-                <h1 class="font-headline text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-on-surface tracking-tight">
-                    Masuk ke Sistem
+            <div class="mb-6 pb-5 border-b border-rule-subtle">
+                <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent-text block mb-2">
+                    01 // Autentikasi Sistem
+                </span>
+                <h1 class="text-swiss-h1 text-ink">
+                    Masuk ke Akun
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-on-surface-variant mt-1.5">
-                    Monitoring terpadu pelatihan vokasi dan penempatan kerja
+                <p class="text-swiss-body text-ink-secondary mt-1.5 max-w-[42ch]">
+                    Monitoring terpadu pelatihan vokasi dan penempatan kerja.
                 </p>
             </div>
 
             <!-- Role Switcher Toggle -->
-            <div class="p-1 rounded-2xl bg-slate-100/90 dark:bg-surface-container-highest/60 border border-slate-200/50 dark:border-white/5 flex mb-6 shadow-inner">
+            <div class="grid grid-cols-2 border border-rule bg-surface-subtle p-0.5 rounded-none mb-6">
                 <button type="button"
                         @click="role = 'member'"
-                        :class="role === 'member' ? 'bg-red-600 text-white shadow-md font-bold' : 'text-slate-500 dark:text-on-surface-variant hover:text-slate-800 dark:hover:text-white font-medium'"
-                        class="flex-1 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
-                    <span class="material-symbols-outlined text-[18px]">person</span>
-                    <span>Peserta (Member)</span>
+                        :class="role === 'member' ? 'bg-surface-elevated text-ink font-semibold border border-rule' : 'text-ink-muted hover:text-ink border border-transparent font-medium'"
+                        class="py-2 rounded-none text-xs flex items-center justify-center gap-2 transition-colors duration-120 ease-swiss">
+                    <span class="material-symbols-outlined text-[16px]">person</span>
+                    <span>Peserta</span>
                 </button>
                 <button type="button"
                         @click="role = 'trainer'"
-                        :class="role === 'trainer' ? 'bg-red-600 text-white shadow-md font-bold' : 'text-slate-500 dark:text-on-surface-variant hover:text-slate-800 dark:hover:text-white font-medium'"
-                        class="flex-1 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
-                    <span class="material-symbols-outlined text-[18px]">badge</span>
-                    <span>Instruktur (Trainer)</span>
+                        :class="role === 'trainer' ? 'bg-surface-elevated text-ink font-semibold border border-rule' : 'text-ink-muted hover:text-ink border border-transparent font-medium'"
+                        class="py-2 rounded-none text-xs flex items-center justify-center gap-2 transition-colors duration-120 ease-swiss">
+                    <span class="material-symbols-outlined text-[16px]">badge</span>
+                    <span>Instruktur</span>
                 </button>
             </div>
 
             <!-- Validation Error Alert -->
             @if ($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2.5">
-                    <span class="material-symbols-outlined text-[18px] text-rose-500">error</span>
+                <div class="mb-5 p-3.5 rounded-none bg-status-danger-subtle border border-status-danger/40 border-l-2 border-l-status-danger text-status-danger text-xs flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[16px] shrink-0">error</span>
                     <span>{{ $errors->first() }}</span>
                 </div>
             @endif
@@ -61,83 +61,86 @@
 
                 <!-- Email Input -->
                 <div class="space-y-1.5">
-                    <label for="email" class="block text-xs font-semibold text-slate-700 dark:text-on-surface">
+                    <label for="email" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                         Alamat Email
                     </label>
                     <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-on-surface-variant text-[20px]">mail</span>
+                        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-[18px]">mail</span>
                         <input type="email"
                                name="email"
                                id="email"
                                x-model="email"
                                required
                                placeholder="nama@email.com"
-                               class="w-full pl-11 pr-4 py-2.5 glass-input text-xs sm:text-sm">
+                               class="w-full pl-10 pr-4 py-2.5 swiss-input">
                     </div>
                 </div>
 
                 <!-- Password Input -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <label for="password" class="block text-xs font-semibold text-slate-700 dark:text-on-surface">
-                            Kata Sandi (Password)
+                        <label for="password" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
+                            Kata Sandi
                         </label>
-                        <a href="javascript:void(0)" @click="$store.toast.notify('Untuk akun demo, silakan gunakan tombol demo di bawah.', 'info')" class="text-[11px] text-red-600 dark:text-rose-400 hover:underline">
+                        <button type="button"
+                                @click="$store.toast.notify('Untuk akun demo, silakan gunakan tombol demo di bawah.', 'info')"
+                                class="swiss-link font-mono text-[11px] text-accent-text">
                             Lupa password?
-                        </a>
+                        </button>
                     </div>
                     <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-on-surface-variant text-[20px]">lock</span>
+                        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-[18px]">lock</span>
                         <input :type="showPassword ? 'text' : 'password'"
                                name="password"
                                id="password"
                                x-model="password"
                                required
                                placeholder="••••••••"
-                               class="w-full pl-11 pr-11 py-2.5 glass-input text-xs sm:text-sm">
+                               class="w-full pl-10 pr-10 py-2.5 swiss-input">
                         <button type="button"
                                 @click="showPassword = !showPassword"
-                                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink transition-colors duration-120"
+                                aria-label="Tampilkan kata sandi">
                             <span class="material-symbols-outlined text-[18px]" x-text="showPassword ? 'visibility_off' : 'visibility'"></span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Remember Me Checkbox -->
-                <div class="flex items-center">
+                <div class="flex items-center pt-1">
                     <input type="checkbox"
                            name="remember"
                            id="remember"
-                           class="w-4 h-4 rounded text-red-600 focus:ring-red-500/40 border-slate-300 dark:border-white/10 dark:bg-surface-container-highest">
-                    <label for="remember" class="ml-2 text-xs text-slate-600 dark:text-on-surface-variant">
+                           class="w-4 h-4 rounded-none border-rule text-accent focus:ring-accent bg-surface-elevated">
+                    <label for="remember" class="ml-2 text-xs text-ink-secondary">
                         Ingat saya di perangkat ini
                     </label>
                 </div>
 
-                <!-- Submit Button with Red Dominant Gradient -->
+                <!-- Submit Button -->
                 <button type="submit"
-                        class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:to-rose-600 text-white font-headline font-bold text-sm shadow-lg shadow-red-600/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+                        class="w-full py-2.5 px-4 swiss-btn-primary text-sm flex items-center justify-center gap-2 mt-2">
                     <span class="material-symbols-outlined text-[18px]">login</span>
                     <span>Masuk Sekarang</span>
                 </button>
             </form>
 
             <!-- Quick Demo Login Buttons -->
-            <div class="mt-6 pt-5 border-t border-slate-200/50 dark:border-white/10">
-                <span class="block text-center text-[11px] font-semibold text-slate-400 dark:text-outline uppercase tracking-wider mb-3">
-                    Isi Otomatis Akun Demo
+            <div class="mt-6 pt-5 border-t border-rule-subtle">
+                <span class="block font-mono text-[10px] font-semibold text-ink-muted uppercase tracking-widest mb-3">
+                    Akses Cepat Demo
                 </span>
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button"
                             @click="fillDemo('member')"
-                            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-surface-container-high/60 hover:bg-red-500/15 hover:border-red-500/40 border border-slate-200/50 dark:border-white/5 text-slate-700 dark:text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
-                        <span class="material-symbols-outlined text-[16px] text-red-500">person</span>
+                            class="px-3 py-2 swiss-btn-secondary text-xs flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[15px] text-accent-text">person</span>
                         <span>Akun Member</span>
                     </button>
                     <button type="button"
                             @click="fillDemo('trainer')"
-                            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-surface-container-high/60 hover:bg-red-500/15 hover:border-red-500/40 border border-slate-200/50 dark:border-white/5 text-slate-700 dark:text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
-                        <span class="material-symbols-outlined text-[16px] text-rose-500">badge</span>
+                            class="px-3 py-2 swiss-btn-secondary text-xs flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[15px] text-ink">badge</span>
                         <span>Akun Trainer</span>
                     </button>
                 </div>

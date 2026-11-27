@@ -2,193 +2,301 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Swiss / International Typographic Style — Semantic Design Tokens
+   ========================================================================== */
+:root {
+  --surface: #F8F8F6;
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: #EFEFEA;
+
+  --text-primary: #111113;
+  --text-secondary: #48484F;
+  --text-muted: #666670;
+
+  --border-subtle: #E6E5E0;
+  --border-default: #D2D1CB;
+  --border-strong: #111113;
+
+  --accent: #D92323;
+  --accent-text: #C81E1E;
+  --accent-fg: #FFFFFF;
+  --accent-hover: #B91C1C;
+  --accent-subtle: rgba(217, 35, 35, 0.08);
+
+  --success: #15803D;
+  --success-subtle: rgba(21, 128, 61, 0.08);
+  --warning: #B45309;
+  --warning-subtle: rgba(180, 83, 9, 0.08);
+  --danger: #B91C1C;
+  --danger-subtle: rgba(185, 28, 28, 0.08);
+
+  --elevation-subtle: 0 1px 2px 0 rgba(17, 17, 19, 0.04);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease-swiss: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  --surface: #0C0C0D;
+  --surface-elevated: #141416;
+  --surface-subtle: #1C1C1F;
+
+  --text-primary: #F4F4F5;
+  --text-secondary: #B4B4BC;
+  --text-muted: #8E8E98;
+
+  --border-subtle: #222227;
+  --border-default: #2F2F37;
+  --border-strong: #F4F4F5;
+
+  --accent: #DC2626;
+  --accent-text: #F87171;
+  --accent-fg: #FFFFFF;
+  --accent-hover: #EF4444;
+  --accent-subtle: rgba(239, 68, 68, 0.14);
+
+  --success: #4ADE80;
+  --success-subtle: rgba(74, 222, 128, 0.12);
+  --warning: #FBBF24;
+  --warning-subtle: rgba(251, 191, 36, 0.12);
+  --danger: #F87171;
+  --danger-subtle: rgba(248, 113, 113, 0.12);
+
+  --elevation-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Smooth MPA Route Transitions (View Transitions API) */
+@view-transition {
+  navigation: auto;
+}
+
 @layer base {
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
-    @apply font-sans antialiased text-slate-900 dark:text-on-surface min-h-screen transition-colors duration-150 selection:bg-red-600 selection:text-white;
-    background-color: #fdf2f4;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(220, 38, 38, 0.05) 0px, transparent 50%),
-      radial-gradient(at 100% 20%, rgba(225, 29, 72, 0.04) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(185, 28, 28, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
+    background-color: var(--surface);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    transition: background-color var(--motion-base) var(--ease-swiss),
+                color var(--motion-base) var(--ease-swiss);
   }
 
-  .dark body {
-    background-color: #0d090b;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(220, 38, 38, 0.15) 0px, transparent 45%),
-      radial-gradient(at 100% 25%, rgba(153, 27, 27, 0.12) 0px, transparent 45%),
-      radial-gradient(at 40% 100%, rgba(225, 29, 72, 0.10) 0px, transparent 50%);
-    background-attachment: fixed;
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-fg);
   }
-}
 
-/* Zero-Lag Ultra-Lightweight Glass Surfaces */
-.glass-panel {
-  background-color: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(244, 63, 94, 0.12);
-  box-shadow: 0 4px 20px -2px rgba(220, 38, 38, 0.05);
-}
-.dark .glass-panel {
-  background-color: rgba(26, 16, 20, 0.82);
-  border: 1px solid rgba(244, 63, 94, 0.14);
-  box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.5);
-}
+  /* Universal Accessible Keyboard Focus Ring */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
-.glass-card {
-  background-color: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(244, 63, 94, 0.10);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-}
-.dark .glass-card {
-  background-color: rgba(36, 21, 28, 0.75);
-  border: 1px solid rgba(244, 63, 94, 0.12);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-}
-
-.glass-card-hover {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.25s ease;
-}
-.glass-card-hover:hover {
-  transform: translateY(-3px) scale(1.005);
-  border-color: rgba(220, 38, 38, 0.45);
-  box-shadow: 0 12px 28px -4px rgba(220, 38, 38, 0.18), 0 0 15px rgba(244, 63, 94, 0.12);
+  /* Tabular numerals helper for data accuracy */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* ==========================================================================
-   Artistic & Modern Page Entrance Stagger Motion
+   Swiss Structural Surfaces & Hairline Component Classes
    ========================================================================== */
-@keyframes modernEntranceUp {
-  0% {
+@layer components {
+.swiss-panel,
+.glass-panel {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 0px;
+  box-shadow: var(--elevation-subtle);
+}
+
+.swiss-card,
+.glass-card {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+}
+
+.swiss-card-hover,
+.glass-card-hover {
+  transition: transform var(--motion-fast) var(--ease-swiss),
+              border-color var(--motion-fast) var(--ease-swiss),
+              opacity var(--motion-fast) var(--ease-swiss);
+}
+.swiss-card-hover:hover,
+.glass-card-hover:hover {
+  border-color: var(--border-strong);
+}
+.swiss-card-hover:active,
+.glass-card-hover:active {
+  transform: translateY(1px);
+}
+
+.swiss-input,
+.glass-input {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 0px;
+  padding: 0.625rem 0.875rem;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  transition: border-color var(--motion-fast) var(--ease-swiss);
+}
+.swiss-input::placeholder,
+.glass-input::placeholder {
+  color: var(--text-muted);
+}
+.swiss-input:focus,
+.glass-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.swiss-modal,
+.glass-modal {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 0px;
+  box-shadow: var(--elevation-subtle);
+  animation: swissModalIn var(--motion-base) var(--ease-swiss) both;
+}
+
+/* Purposeful Micro-Motion: Subtle Rule Draw Underline on Links */
+.swiss-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.swiss-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-base) var(--ease-swiss);
+}
+.swiss-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Purposeful Micro-Motion: Crisp Pressable Button Feedback */
+.swiss-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  border: 1px solid var(--accent);
+  border-radius: 0px;
+  font-weight: 600;
+  transition: background-color var(--motion-fast) var(--ease-swiss),
+              transform var(--motion-fast) var(--ease-swiss),
+              opacity var(--motion-fast) var(--ease-swiss);
+}
+.swiss-btn-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.swiss-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.swiss-btn-secondary {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 0px;
+  font-weight: 500;
+  transition: border-color var(--motion-fast) var(--ease-swiss),
+              background-color var(--motion-fast) var(--ease-swiss),
+              transform var(--motion-fast) var(--ease-swiss);
+}
+.swiss-btn-secondary:hover {
+  border-color: var(--border-strong);
+  background-color: var(--surface-subtle);
+}
+.swiss-btn-secondary:active {
+  transform: translateY(1px);
+}
+}
+
+/* ==========================================================================
+   Purposeful Entrance Motion (Opacity & Transform Only)
+   ========================================================================== */
+@keyframes swissEntranceUp {
+  from {
     opacity: 0;
-    transform: translateY(24px) scale(0.985);
+    transform: translateY(8px);
   }
-  60% {
-    opacity: 0.9;
-  }
-  100% {
+  to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-/* Automatic Stagger for all top-level sections in pages */
+@keyframes swissModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 main > .space-y-8 > *,
 main > .space-y-6 > *,
 main > .flex-col > *,
 .stagger-container > * {
-  animation: modernEntranceUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+  animation: swissEntranceUp var(--motion-slow) var(--ease-swiss) both;
 }
 
-/* Sequential Delay for Top-Level Cards (Hero, Timeline, Stat Cards, Grids, Tables) */
 main > .space-y-8 > *:nth-child(1),
 main > .space-y-6 > *:nth-child(1),
-main > .flex-col > *:nth-child(1),
-.stagger-container > *:nth-child(1) {
-  animation-delay: 50ms;
-}
-
+.stagger-container > *:nth-child(1) { animation-delay: 0ms; }
 main > .space-y-8 > *:nth-child(2),
 main > .space-y-6 > *:nth-child(2),
-main > .flex-col > *:nth-child(2),
-.stagger-container > *:nth-child(2) {
-  animation-delay: 130ms;
-}
-
+.stagger-container > *:nth-child(2) { animation-delay: 40ms; }
 main > .space-y-8 > *:nth-child(3),
 main > .space-y-6 > *:nth-child(3),
-main > .flex-col > *:nth-child(3),
-.stagger-container > *:nth-child(3) {
-  animation-delay: 210ms;
-}
-
+.stagger-container > *:nth-child(3) { animation-delay: 80ms; }
 main > .space-y-8 > *:nth-child(4),
 main > .space-y-6 > *:nth-child(4),
-main > .flex-col > *:nth-child(4),
-.stagger-container > *:nth-child(4) {
-  animation-delay: 290ms;
-}
+.stagger-container > *:nth-child(4) { animation-delay: 120ms; }
+main > .space-y-8 > *:nth-child(n+5),
+main > .space-y-6 > *:nth-child(n+5),
+.stagger-container > *:nth-child(n+5) { animation-delay: 160ms; }
 
-main > .space-y-8 > *:nth-child(5),
-main > .space-y-6 > *:nth-child(5),
-main > .flex-col > *:nth-child(5),
-.stagger-container > *:nth-child(5) {
-  animation-delay: 370ms;
-}
-
-main > .space-y-8 > *:nth-child(n+6),
-main > .space-y-6 > *:nth-child(n+6),
-main > .flex-col > *:nth-child(n+6),
-.stagger-container > *:nth-child(n+6) {
-  animation-delay: 450ms;
-}
-
-/* Grid Items Secondary Stagger (e.g. Stat cards, Modul cards, Training cards) */
-.grid > *:nth-child(1) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 180ms; }
-.grid > *:nth-child(2) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 250ms; }
-.grid > *:nth-child(3) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 320ms; }
-.grid > *:nth-child(4) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 390ms; }
-.grid > *:nth-child(5) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 460ms; }
-.grid > *:nth-child(6) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 530ms; }
-.grid > *:nth-child(n+7) { animation: modernEntranceUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both 590ms; }
-
-/* Modal and Dropdown Pop Motion */
-.glass-modal {
-  animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes modalPop {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-/* Prefers Reduced Motion for Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  main > .space-y-8 > *,
-  main > .space-y-6 > *,
-  main > .flex-col > *,
-  .stagger-container > *,
-  .grid > *,
-  .glass-card-hover,
-  .glass-modal {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-    opacity: 1 !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-.glass-input {
-  @apply bg-white/80 dark:bg-surface-container-highest/60 border border-slate-200 dark:border-outline-variant/40 rounded-xl px-4 py-2.5 text-slate-800 dark:text-on-surface placeholder-slate-400 dark:placeholder-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all;
-}
-
-.glass-modal {
-  background-color: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(244, 63, 94, 0.2);
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.25);
-}
-.dark .glass-modal {
-  background-color: rgba(26, 16, 20, 0.95);
-  border: 1px solid rgba(244, 63, 94, 0.2);
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
 }
 
 /* Material symbols utility */
 .material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
   vertical-align: middle;
 }
 .material-symbols-outlined.fill {
-  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
 }
 
-/* Scrollbar aesthetic */
+/* Minimalist Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -197,8 +305,8 @@ main > .flex-col > *:nth-child(n+6),
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-red-200 dark:bg-surface-container-highest rounded-full;
+  background: var(--border-default);
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-red-400 dark:bg-red-900;
+  background: var(--text-muted);
 }

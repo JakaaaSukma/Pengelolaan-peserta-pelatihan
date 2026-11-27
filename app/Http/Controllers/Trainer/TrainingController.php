@@ -113,17 +113,27 @@ class TrainingController extends Controller
 
     public function updateAttendance(Request $request, Training $training): RedirectResponse
     {
-        $attendancesData = $request->input('attendances', []);
+        $validated = $request->validate([
+            'attendances' => ['required', 'array'],
+            'attendances.*.status_kehadiran' => ['required', 'in:belum_mulai,hadir,izin,sakit,alpa'],
+            'attendances.*.nilai' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'attendances.*.catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'attendances.*.nilai.integer' => 'Nilai evaluasi harus berupa angka bulat.',
+            'attendances.*.nilai.min' => 'Nilai evaluasi minimal 0.',
+            'attendances.*.nilai.max' => 'Nilai evaluasi maksimal 100.',
+        ]);
 
-        foreach ($attendancesData as $attendanceId => $data) {
+        foreach ($validated['attendances'] as $attendanceId => $data) {
             $attendance = TrainingAttendance::where('training_id', $training->id)
                 ->where('id', $attendanceId)
                 ->first();
 
             if ($attendance) {
+                $rawNilai = $data['nilai'] ?? null;
                 $attendance->update([
-                    'status_kehadiran' => $data['status_kehadiran'] ?? 'belum_mulai',
-                    'nilai' => !empty($data['nilai']) ? (int) $data['nilai'] : null,
+                    'status_kehadiran' => $data['status_kehadiran'],
+                    'nilai' => ($rawNilai !== null && $rawNilai !== '') ? (int) $rawNilai : null,
                     'catatan' => $data['catatan'] ?? null,
                 ]);
             }

@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class MemberController extends Controller
@@ -73,11 +74,15 @@ class MemberController extends Controller
 
     public function updateStage(Request $request, User $member): RedirectResponse
     {
+        if (! $member->isMember()) {
+            abort(404);
+        }
+
         $validated = $request->validate([
             'tahap' => ['required', 'in:pendaftaran,melengkapi_data,pelatihan,evaluasi,interview,penempatan_kerja'],
         ]);
 
-        $profile = MemberProfile::firstOrOrCreate(['user_id' => $member->id]);
+        $profile = MemberProfile::firstOrCreate(['user_id' => $member->id]);
         $profile->tahap_saat_ini = $validated['tahap'];
         $profile->save();
 
@@ -126,6 +131,10 @@ class MemberController extends Controller
 
     public function updatePlacement(Request $request, User $member): RedirectResponse
     {
+        if (! $member->isMember()) {
+            abort(404);
+        }
+
         $validated = $request->validate([
             'perusahaan' => ['required', 'string', 'max:150'],
             'posisi' => ['required', 'string', 'max:150'],
@@ -137,22 +146,24 @@ class MemberController extends Controller
             'status.required' => 'Status penempatan wajib dipilih.',
         ]);
 
-        $placement = Placement::firstOrNew(['member_id' => $member->id]);
-        $placement->fill($validated);
-        $placement->save();
+        DB::transaction(function () use ($member, $validated) {
+            $placement = Placement::firstOrNew(['member_id' => $member->id]);
+            $placement->fill($validated);
+            $placement->save();
 
-        if ($validated['status'] === 'ditempatkan') {
-            $profile = MemberProfile::firstOrOrCreate(['user_id' => $member->id]);
-            $profile->tahap_saat_ini = 'penempatan_kerja';
-            $profile->save();
-        }
+            if ($validated['status'] === 'ditempatkan') {
+                $profile = MemberProfile::firstOrCreate(['user_id' => $member->id]);
+                $profile->tahap_saat_ini = 'penempatan_kerja';
+                $profile->save();
+            }
 
-        Notification::create([
-            'user_id' => $member->id,
-            'judul' => 'Pembaruan Status Penempatan Kerja',
-            'pesan' => 'Status penempatan Anda di ' . $validated['perusahaan'] . ' sebagai ' . $validated['posisi'] . ' diperbarui menjadi: ' . strtoupper($validated['status']),
-            'is_read' => false,
-        ]);
+            Notification::create([
+                'user_id' => $member->id,
+                'judul' => 'Pembaruan Status Penempatan Kerja',
+                'pesan' => 'Status penempatan Anda di ' . $validated['perusahaan'] . ' sebagai ' . $validated['posisi'] . ' diperbarui menjadi: ' . strtoupper($validated['status']),
+                'is_read' => false,
+            ]);
+        });
 
         return back()->with('success', 'Data penempatan kerja berhasil disimpan.');
     }

@@ -18,6 +18,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'avatar',
     ];
 
     protected $hidden = [
@@ -97,6 +98,9 @@ class User extends Authenticatable
 
     public function getAvatarUrlAttribute(): string
     {
+        if ($this->avatar) {
+            return asset('storage/' . $this->avatar);
+        }
         if ($this->profile && $this->profile->foto) {
             return asset('storage/' . $this->profile->foto);
         }

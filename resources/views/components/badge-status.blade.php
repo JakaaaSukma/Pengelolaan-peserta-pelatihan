@@ -3,40 +3,39 @@
 @php
     $config = match(strtolower((string)$status)) {
         'hadir', 'lolos', 'ditempatkan' => [
-            'label' => ucfirst($status),
-            'class' => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
-            'dot' => 'bg-emerald-500'
+            'label' => strtoupper(str_replace('_', ' ', $status)),
+            'class' => 'bg-status-success-subtle text-status-success border-status-success/40',
+            'dot' => 'bg-status-success'
         ],
         'tidak_hadir', 'tidak_lolos', 'alpa', 'batal' => [
-            'label' => str_replace('_', ' ', ucfirst($status)),
-            'class' => 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30',
-            'dot' => 'bg-rose-500'
+            'label' => strtoupper(str_replace('_', ' ', $status)),
+            'class' => 'bg-status-danger-subtle text-status-danger border-status-danger/40',
+            'dot' => 'bg-status-danger'
         ],
         'reschedule', 'izin', 'sakit', 'menunggu_hasil', 'proses' => [
-            'label' => str_replace('_', ' ', ucfirst($status)),
-            'class' => 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30',
-            'dot' => 'bg-amber-500'
+            'label' => strtoupper(str_replace('_', ' ', $status)),
+            'class' => 'bg-status-warning-subtle text-status-warning border-status-warning/40',
+            'dot' => 'bg-status-warning'
         ],
         'offline' => [
-            'label' => 'Offline (Tatap Muka)',
-            'class' => 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30',
-            'dot' => 'bg-amber-500'
+            'label' => 'OFFLINE',
+            'class' => 'bg-surface-subtle text-ink border-rule-strong/40',
+            'dot' => 'bg-ink'
         ],
         'online' => [
-            'label' => 'Online (Virtual)',
-            'class' => 'bg-red-500/15 text-red-600 dark:text-rose-400 border border-red-500/30',
-            'dot' => 'bg-red-500'
+            'label' => 'ONLINE',
+            'class' => 'bg-accent-subtle text-accent-text border-accent/40',
+            'dot' => 'bg-accent'
         ],
         default => [
-            'label' => str_replace('_', ' ', ucfirst($status ?: 'Menunggu')),
-            'class' => 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30',
-            'dot' => 'bg-slate-400'
+            'label' => strtoupper(str_replace('_', ' ', $status ?: 'MENUNGGU')),
+            'class' => 'bg-surface-subtle text-ink-secondary border-rule',
+            'dot' => 'bg-ink-muted'
         ]
     };
 @endphp
 
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $config['class'] }}">
-    <span class="w-1.5 h-1.5 rounded-full {{ $config['dot'] }}"></span>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none border font-mono text-[10px] font-semibold tracking-[0.08em] {{ $config['class'] }}">
+    <span class="w-1.5 h-1.5 rounded-none {{ $config['dot'] }}"></span>
     <span>{{ $config['label'] }}</span>
 </span>
-
