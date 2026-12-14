@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -59,6 +60,7 @@ class ProfileController extends Controller
                 'lokasi_minat' => ['nullable', 'string', 'max:150'],
                 'ekspektasi_gaji' => ['nullable', 'string', 'max:100'],
                 'cv' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+                'berkas_lamaran' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:15360'],
             ]);
         }
 
@@ -72,6 +74,10 @@ class ProfileController extends Controller
             'foto.max' => 'Ukuran foto maksimal 2MB.',
             'cv.mimes' => 'File CV harus berupa dokumen PDF.',
             'cv.max' => 'Ukuran CV maksimal 5MB.',
+            'berkas_lamaran.file' => 'Berkas pelamaran harus berupa file yang valid.',
+            'berkas_lamaran.mimes' => 'Berkas pelamaran wajib berformat 1 file PDF (.pdf).',
+            'berkas_lamaran.mimetypes' => 'Berkas pelamaran harus berupa dokumen PDF yang valid.',
+            'berkas_lamaran.max' => 'Ukuran file PDF berkas pelamaran maksimal 15MB.',
         ]);
 
         // Update User basic info
@@ -111,6 +117,18 @@ class ProfileController extends Controller
                 $profile->cv_path = $request->file('cv')->store('cv_files', 'public');
             }
 
+            if ($request->hasFile('berkas_lamaran')) {
+                $pdfFile = $request->file('berkas_lamaran');
+                if ($profile->berkas_lamaran_path) {
+                    Storage::disk('local')->delete($profile->berkas_lamaran_path);
+                }
+
+                $safeOriginalName = preg_replace('/[^A-Za-z0-9\-_\. ]/', '_', basename($pdfFile->getClientOriginalName()));
+                $profile->berkas_lamaran_path = $pdfFile->store('berkas_lamaran', 'local');
+                $profile->berkas_lamaran_nama = substr($safeOriginalName, 0, 180) ?: 'berkas-pelamaran.pdf';
+                $profile->berkas_lamaran_uploaded_at = now();
+            }
+
             $profile->fill([
                 'nik' => $validated['nik'] ?? $profile->nik,
                 'tempat_lahir' => $validated['tempat_lahir'] ?? $profile->tempat_lahir,
@@ -133,6 +151,19 @@ class ProfileController extends Controller
         }
 
         return back()->with('success', 'Profil akun berhasil diperbarui!');
+    }
+
+    /**
+     * Stream the authenticated member's own bundled application PDF.
+     */
+    public function viewBerkasLamaran(Request $request): StreamedResponse
+    {
+        $profile = Auth::user()->profile()->first();
+        if (! $profile) {
+            abort(404, 'Profil peserta tidak ditemukan.');
+        }
+
+        return $profile->streamBerkasLamaran($request->boolean('download'));
     }
 }
 

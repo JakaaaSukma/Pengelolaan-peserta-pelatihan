@@ -25,3 +25,5 @@ Thumbs.db
 .agents/
 .playwright/
 .playwright-cli/
+/playwright-report/
+/test-results/

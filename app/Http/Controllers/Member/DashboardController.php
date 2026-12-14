@@ -7,6 +7,7 @@ use App\Models\Interview;
 use App\Models\Notification;
 use App\Models\Training;
 use App\Models\TrainingAttendance;
+use App\Models\TrainingModule;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,14 @@ class DashboardController extends Controller
         $timelineStages = $profile ? $profile->stage_details : [];
         $progressPercentage = $profile ? $profile->progress_percentage : 16;
 
+        $featuredModules = TrainingModule::with('trainer')->latest()->take(6)->get();
+        $upcomingTrainings = Training::with('trainer')
+            ->where('tanggal', '>=', Carbon::today())
+            ->orderBy('tanggal')
+            ->orderBy('jam_mulai')
+            ->take(4)
+            ->get();
+
         return view('member.dashboard', compact(
             'user',
             'profile',
@@ -59,7 +68,9 @@ class DashboardController extends Controller
             'totalTrainingsAttended',
             'totalInterviews',
             'timelineStages',
-            'progressPercentage'
+            'progressPercentage',
+            'featuredModules',
+            'upcomingTrainings'
         ));
     }
 }

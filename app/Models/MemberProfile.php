@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemberProfile extends Model
 {
@@ -12,16 +14,47 @@ class MemberProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'email_aktif',
         'nik',
+        'no_kk',
+        'kewarganegaraan',
+        'tinggi_badan',
+        'berat_badan',
+        'provinsi_ktp',
+        'kota_ktp',
         'tempat_lahir',
         'tanggal_lahir',
         'jenis_kelamin',
         'status_pernikahan',
+        'status_nikah_singkat',
+        'status_ptkp',
+        'golongan_darah',
         'alamat',
+        'alamat_ktp',
+        'alamat_domisili',
+        'nama_ibu',
+        'pekerjaan_ibu',
+        'nama_ayah',
+        'pekerjaan_ayah',
         'no_hp',
+        'no_telepon_keluarga',
+        'nama_keluarga_darurat',
+        'hubungan_keluarga',
         'foto',
         'pendidikan_terakhir',
+        'sekolah_dasar',
+        'sekolah_smp',
+        'sekolah_sma',
         'jurusan',
+        'jurusan_sma',
+        'universitas',
+        'no_npwp',
+        'alamat_npwp',
+        'agama',
+        'tujuan_perusahaan',
+        'tanggal_vaksin_1',
+        'jenis_vaksin_1',
+        'tempat_vaksin_1',
         'pengalaman_kerja',
         'skill',
         'sertifikat',
@@ -29,18 +62,51 @@ class MemberProfile extends Model
         'lokasi_minat',
         'ekspektasi_gaji',
         'cv_path',
+        'berkas_lamaran_path',
+        'berkas_lamaran_nama',
+        'berkas_lamaran_uploaded_at',
+        'bukti_follow_ig_1',
+        'bukti_follow_ig_2',
+        'joined_wa_channel',
         'tahap_saat_ini',
         'is_profile_complete',
     ];
 
     protected $casts = [
         'tanggal_lahir' => 'date',
+        'tanggal_vaksin_1' => 'date',
+        'berkas_lamaran_uploaded_at' => 'datetime',
         'is_profile_complete' => 'boolean',
+        'joined_wa_channel' => 'boolean',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Stream private bundled application PDF only after controller-level authorization.
+     */
+    public function streamBerkasLamaran(bool $download = false): StreamedResponse
+    {
+        if (! $this->berkas_lamaran_path || ! Storage::disk('local')->exists($this->berkas_lamaran_path)) {
+            abort(404, 'Berkas pelamaran belum tersedia.');
+        }
+
+        $filename = $this->berkas_lamaran_nama ?: 'berkas-pelamaran-member.pdf';
+        if (! str_ends_with(strtolower($filename), '.pdf')) {
+            $filename .= '.pdf';
+        }
+
+        $headers = [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        return $download
+            ? Storage::disk('local')->download($this->berkas_lamaran_path, $filename, $headers)
+            : Storage::disk('local')->response($this->berkas_lamaran_path, $filename, $headers);
     }
 
     public static function stageList(): array

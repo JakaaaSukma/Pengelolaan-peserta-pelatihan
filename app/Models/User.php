@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,9 +17,13 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'google_id',
         'password',
         'role',
+        'registration_token_id',
         'avatar',
+        'google_avatar',
+        'email_verified_at',
     ];
 
     protected $hidden = [
@@ -44,6 +49,11 @@ class User extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(MemberProfile::class, 'user_id');
+    }
+
+    public function registrationToken(): BelongsTo
+    {
+        return $this->belongsTo(RegistrationToken::class, 'registration_token_id');
     }
 
     public function attendances(): HasMany
@@ -86,6 +96,11 @@ class User extends Authenticatable
         return $this->hasOne(Placement::class, 'member_id')->latestOfMany();
     }
 
+    public function psikotestAttempts(): HasMany
+    {
+        return $this->hasMany(PsikotestAttempt::class, 'user_id')->latest('id');
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'user_id');
@@ -103,6 +118,9 @@ class User extends Authenticatable
         }
         if ($this->profile && $this->profile->foto) {
             return asset('storage/' . $this->profile->foto);
+        }
+        if ($this->google_avatar) {
+            return $this->google_avatar;
         }
         $hash = md5(strtolower(trim($this->email)));
         return "https://www.gravatar.com/avatar/{$hash}?d=identicon&s=120";

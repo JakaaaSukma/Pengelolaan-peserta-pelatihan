@@ -1,49 +1,50 @@
 <x-layouts.app title="Kelola Interview">
-    <div class="space-y-8" x-data="{
-        showCreateModal: false,
-        showResultModal: false,
-        selectedInterviewId: null,
-        selectedCompany: '',
-        selectedCandidate: '',
-        currentHasil: 'belum_ada',
-        currentFeedback: '',
-        openResultModal(id, candidate, company, hasil, feedback) {
-            this.selectedInterviewId = id;
-            this.selectedCandidate = candidate;
-            this.selectedCompany = company;
-            this.currentHasil = hasil || 'belum_ada';
-            this.currentFeedback = feedback || '';
-            this.showResultModal = true;
-        }
-    }">
-        <!-- Header -->
-        <div class="pb-6 border-b border-rule flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="space-y-8"
+         x-data="{
+            showCreateModal: false,
+            showResultModal: false,
+            selectedInterviewId: null,
+            selectedCompany: '',
+            selectedCandidate: '',
+            currentHasil: 'belum_ada',
+            currentFeedback: '',
+            openResultModal(id, candidate, company, hasil, feedback) {
+                this.selectedInterviewId = id;
+                this.selectedCandidate = candidate;
+                this.selectedCompany = company;
+                this.currentHasil = hasil || 'belum_ada';
+                this.currentFeedback = feedback || '';
+                this.showResultModal = true;
+            }
+         }"
+         @keydown.escape.window="showCreateModal = false; showResultModal = false">
+
+        <div class="pb-6 border-b border-rule-subtle flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-                <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent-text block mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-accent-text block mb-1.5">
                     Penyaluran Kerja
                 </span>
-                <h1 class="text-swiss-display text-ink">
+                <h1 class="font-headline text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                     Kelola Jadwal & Hasil Interview
                 </h1>
-                <p class="text-swiss-body text-ink-secondary mt-1.5 max-w-[65ch]">
+                <p class="text-sm text-ink-secondary mt-1.5 max-w-[65ch]">
                     Jadwalkan wawancara mitra korporat, pantau konfirmasi kehadiran peserta secara langsung, serta catat hasil & feedback seleksi.
                 </p>
             </div>
 
             <button type="button"
                     @click="showCreateModal = true"
-                    class="px-5 py-2.5 swiss-btn-primary text-xs flex items-center gap-2 shrink-0">
-                <span class="material-symbols-outlined text-[16px]">add</span>
+                    class="min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs flex items-center gap-2 shrink-0">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">add</span>
                 <span>Jadwalkan Interview Baru</span>
             </button>
         </div>
 
-        <!-- Interviews Table -->
         <div class="swiss-panel overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-rule font-mono text-[11px] uppercase tracking-wider text-ink-muted bg-surface-subtle">
+                        <tr class="border-b border-rule text-xs font-semibold text-ink-muted bg-surface-subtle/60">
                             <th class="py-3.5 px-6">Kandidat Member</th>
                             <th class="py-3.5 px-4">Perusahaan & Posisi</th>
                             <th class="py-3.5 px-4">Jadwal & Metode</th>
@@ -54,15 +55,15 @@
                     </thead>
                     <tbody class="divide-y divide-rule-subtle text-xs sm:text-sm">
                         @forelse($interviews as $inv)
-                            <tr class="hover:bg-surface-subtle transition-colors duration-120">
+                            <tr class="hover:bg-surface-subtle/70 transition-colors">
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <div class="flex items-center gap-3">
-                                        <img src="{{ $inv->member->avatar_url }}" alt="{{ $inv->member->name }}" class="w-8 h-8 rounded-none object-cover border border-rule">
+                                        <img src="{{ $inv->member->avatar_url }}" alt="{{ $inv->member->name }}" width="34" height="34" class="w-8 h-8 rounded-xl object-cover border border-rule">
                                         <div>
                                             <a href="{{ route('trainer.members.show', $inv->member_id) }}" class="font-semibold text-ink hover:text-accent-text transition-colors block">
                                                 {{ $inv->member->name }}
                                             </a>
-                                            <span class="font-mono text-[11px] text-ink-muted">{{ $inv->member->profile?->jurusan ?? '—' }}</span>
+                                            <span class="text-xs text-ink-muted">{{ $inv->member->profile?->jurusan ?? '-' }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -71,7 +72,7 @@
                                     <span class="text-xs text-accent-text font-medium">{{ $inv->posisi }}</span>
                                 </td>
                                 <td class="py-4 px-4 whitespace-nowrap font-mono text-xs tabular-nums">
-                                    <span class="text-ink block mb-1">{{ $inv->tanggal->format('d M Y') }} &bull; {{ substr($inv->jam, 0, 5) }} WIB</span>
+                                    <span class="text-ink block mb-1">{{ $inv->tanggal->format('d M Y') }} · {{ substr($inv->jam, 0, 5) }} WIB</span>
                                     <x-badge-status :status="$inv->tipe" />
                                 </td>
                                 <td class="py-4 px-4 whitespace-nowrap">
@@ -88,15 +89,15 @@
                                 <td class="py-4 px-6 whitespace-nowrap text-right space-x-1">
                                     <button type="button"
                                             @click="openResultModal({{ $inv->id }}, '{{ addslashes($inv->member->name) }}', '{{ addslashes($inv->perusahaan) }}', '{{ $inv->hasil }}', '{{ addslashes($inv->feedback ?? '') }}')"
-                                            class="px-3 py-1.5 swiss-btn-secondary text-xs">
+                                            class="px-3.5 py-2 swiss-btn-secondary text-xs">
                                         Update Hasil
                                     </button>
 
                                     <form action="{{ route('trainer.interviews.destroy', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus jadwal interview ini?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="p-1.5 rounded-none text-ink-muted hover:text-status-danger hover:bg-status-danger-subtle transition-colors" title="Hapus">
-                                            <span class="material-symbols-outlined text-[17px]">delete</span>
+                                        <button type="submit" class="w-9 h-9 rounded-lg inline-flex items-center justify-center text-ink-muted hover:text-status-danger hover:bg-status-danger-subtle transition-colors" title="Hapus" aria-label="Hapus jadwal interview {{ $inv->member->name }}">
+                                            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">delete</span>
                                         </button>
                                     </form>
                                 </td>
@@ -128,22 +129,25 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              style="display: none;"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             role="dialog"
+             aria-modal="true"
+             aria-label="Jadwalkan Wawancara Kerja Baru">
             <div @click.outside="showCreateModal = false" class="w-full max-w-lg swiss-modal p-6 max-h-[90vh] overflow-y-auto"
                  x-data="{ tipe: 'online' }">
                 <div class="flex items-center justify-between pb-3 border-b border-rule-subtle mb-4">
-                    <h3 class="text-swiss-h3 text-ink">Jadwalkan Wawancara Kerja Baru</h3>
-                    <button @click="showCreateModal = false" class="text-ink-muted hover:text-ink transition-colors" aria-label="Tutup">
-                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    <h3 class="font-headline text-base font-bold text-ink">Jadwalkan Wawancara Kerja Baru</h3>
+                    <button type="button" @click="showCreateModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
                     </button>
                 </div>
 
                 <form action="{{ route('trainer.interviews.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <label for="member_id" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Pilih Kandidat Member *</label>
+                        <label for="member_id" class="block text-xs font-semibold text-ink-secondary mb-1.5">Pilih Kandidat Member *</label>
                         <select name="member_id" id="member_id" required class="w-full swiss-input">
-                            <option value="">-- Pilih Peserta Pelatihan --</option>
+                            <option value="">Pilih Peserta Pelatihan</option>
                             @foreach($members as $m)
                                 <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->profile?->jurusan ?? 'Peserta' }})</option>
                             @endforeach
@@ -152,28 +156,28 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="perusahaan" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Perusahaan Mitra *</label>
+                            <label for="perusahaan" class="block text-xs font-semibold text-ink-secondary mb-1.5">Perusahaan Mitra *</label>
                             <input type="text" name="perusahaan" id="perusahaan" required placeholder="Contoh: PT Astra International" class="w-full swiss-input">
                         </div>
                         <div>
-                            <label for="posisi" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Posisi / Jabatan *</label>
+                            <label for="posisi" class="block text-xs font-semibold text-ink-secondary mb-1.5">Posisi / Jabatan *</label>
                             <input type="text" name="posisi" id="posisi" required placeholder="Contoh: Junior Developer" class="w-full swiss-input">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="tanggal" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Tanggal *</label>
+                            <label for="tanggal" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tanggal *</label>
                             <input type="date" name="tanggal" id="tanggal" required class="w-full swiss-input font-mono tabular-nums">
                         </div>
                         <div>
-                            <label for="jam" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Jam Wawancara *</label>
+                            <label for="jam" class="block text-xs font-semibold text-ink-secondary mb-1.5">Jam Wawancara *</label>
                             <input type="time" name="jam" id="jam" required value="10:00" class="w-full swiss-input font-mono tabular-nums">
                         </div>
                     </div>
 
                     <div>
-                        <label for="tipe" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Tipe Interview *</label>
+                        <label for="tipe" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tipe Interview *</label>
                         <select name="tipe" id="tipe" x-model="tipe" required class="w-full swiss-input">
                             <option value="online">Online (Google Meet / Zoom)</option>
                             <option value="offline">Offline (Tatap Muka di Lokasi Kantor)</option>
@@ -181,20 +185,20 @@
                     </div>
 
                     <div x-show="tipe === 'online'">
-                        <label for="link" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Tautan Link Video Conference</label>
+                        <label for="link" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tautan Link Video Conference</label>
                         <input type="url" name="link" id="link" placeholder="https://meet.google.com/xyz" class="w-full swiss-input font-mono">
                     </div>
 
                     <div x-show="tipe === 'offline'" style="display: none;">
-                        <label for="lokasi" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Alamat Kantor / Lokasi Interview</label>
+                        <label for="lokasi" class="block text-xs font-semibold text-ink-secondary mb-1.5">Alamat Kantor / Lokasi Interview</label>
                         <input type="text" name="lokasi" id="lokasi" placeholder="Gedung Menara X lt. 10, Jakarta" class="w-full swiss-input">
                     </div>
 
                     <div class="flex justify-end gap-3 pt-4 border-t border-rule-subtle">
-                        <button type="button" @click="showCreateModal = false" class="px-4 py-2 swiss-btn-secondary text-xs">
+                        <button type="button" @click="showCreateModal = false" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs">
                             Batal
                         </button>
-                        <button type="submit" class="px-5 py-2 swiss-btn-primary text-xs">
+                        <button type="submit" class="min-h-[40px] px-5 py-2 swiss-btn-primary text-xs">
                             Simpan & Notifikasi
                         </button>
                     </div>
@@ -211,24 +215,27 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              style="display: none;"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             role="dialog"
+             aria-modal="true"
+             aria-label="Pembaruan Hasil Interview">
             <div @click.outside="showResultModal = false" class="w-full max-w-md swiss-modal p-6">
                 <div class="flex items-center justify-between pb-3 border-b border-rule-subtle mb-4">
-                    <h3 class="text-swiss-h3 text-ink">Pembaruan Hasil Interview</h3>
-                    <button @click="showResultModal = false" class="text-ink-muted hover:text-ink transition-colors" aria-label="Tutup">
-                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    <h3 class="font-headline text-base font-bold text-ink">Pembaruan Hasil Interview</h3>
+                    <button type="button" @click="showResultModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
                     </button>
                 </div>
 
                 <form :action="`/trainer/interviews/${selectedInterviewId}/result`" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">Kandidat</span>
-                        <strong class="text-sm text-ink" x-text="`${selectedCandidate} — ${selectedCompany}`"></strong>
+                        <span class="text-xs text-ink-muted block mb-0.5">Kandidat</span>
+                        <strong class="text-sm text-ink" x-text="`${selectedCandidate} (${selectedCompany})`"></strong>
                     </div>
 
                     <div>
-                        <label for="hasil" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Hasil Seleksi Wawancara *</label>
+                        <label for="hasil" class="block text-xs font-semibold text-ink-secondary mb-1.5">Hasil Seleksi Wawancara *</label>
                         <select name="hasil" id="hasil" x-model="currentHasil" required class="w-full swiss-input">
                             <option value="belum_ada">Belum Ada Keputusan</option>
                             <option value="menunggu_hasil">Sedang Menunggu Hasil</option>
@@ -238,15 +245,15 @@
                     </div>
 
                     <div>
-                        <label for="feedback" class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">Feedback Rekruter / Evaluasi</label>
+                        <label for="feedback" class="block text-xs font-semibold text-ink-secondary mb-1.5">Feedback Rekruter / Evaluasi</label>
                         <textarea name="feedback" id="feedback" x-model="currentFeedback" rows="4" placeholder="Masukan dan evaluasi wawancara untuk buku saku kandidat..." class="w-full swiss-input"></textarea>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-4 border-t border-rule-subtle">
-                        <button type="button" @click="showResultModal = false" class="px-4 py-2 swiss-btn-secondary text-xs">
+                        <button type="button" @click="showResultModal = false" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs">
                             Batal
                         </button>
-                        <button type="submit" class="px-5 py-2 swiss-btn-primary text-xs">
+                        <button type="submit" class="min-h-[40px] px-5 py-2 swiss-btn-primary text-xs">
                             Simpan Hasil
                         </button>
                     </div>

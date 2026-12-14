@@ -4,38 +4,37 @@
     'subtitle' => null,
     'icon' => 'analytics',
     'badge' => null,
-    'badgeType' => 'info', // success, info, warning
-    'color' => 'primary'   // primary, secondary, tertiary, emerald
+    'badgeType' => 'info',
 ])
 
 @php
     $badgeClass = match($badgeType) {
-        'success' => 'text-status-success bg-status-success-subtle border-status-success/40',
-        'warning' => 'text-status-warning bg-status-warning-subtle border-status-warning/40',
-        default => 'text-accent-text bg-accent-subtle border-accent/40',
+        'success' => 'text-status-success bg-status-success-subtle border-status-success/30',
+        'warning' => 'text-status-warning bg-status-warning-subtle border-status-warning/30',
+        default => 'text-accent-text bg-accent-subtle border-accent/30',
     };
-    $accentRule = match($badgeType) {
-        'success' => 'border-t-2 border-t-status-success',
-        'warning' => 'border-t-2 border-t-status-warning',
-        default => 'border-t-2 border-t-rule-strong',
+    $iconWrapClass = match($badgeType) {
+        'success' => 'bg-status-success-subtle text-status-success',
+        'warning' => 'bg-status-warning-subtle text-status-warning',
+        default => 'bg-accent-subtle text-accent-text',
     };
 @endphp
 
-<div class="bg-surface-elevated border border-rule {{ $accentRule }} rounded-none swiss-card-hover flex flex-col justify-between">
-    <!-- Top Data Header Rule -->
-    <div class="px-5 py-3 border-b border-rule-subtle flex items-center justify-between gap-2">
-        <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted leading-none">{{ $title }}</span>
+<div class="group bg-surface-elevated border border-rule-subtle rounded-2xl swiss-card-hover p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+        <span class="text-xs font-medium text-ink-secondary truncate">{{ $title }}</span>
         @if($badge)
-            <span class="inline-flex items-center font-mono text-[9px] font-semibold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-none border {{ $badgeClass }}">
+            <span class="inline-flex items-center text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border {{ $badgeClass }} shrink-0">
                 {{ $badge }}
             </span>
         @else
-            <span class="material-symbols-outlined text-[16px] text-ink-muted">{{ $icon }}</span>
+            <span class="w-8 h-8 rounded-lg {{ $iconWrapClass }} flex items-center justify-center transition-transform duration-200 ease-kinetic group-hover:scale-105 shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[17px]">{{ $icon }}</span>
+            </span>
         @endif
     </div>
 
-    <!-- Bottom Tabular Metric Readout -->
-    <div class="p-5 flex items-end justify-between gap-3"
+    <div class="flex items-end justify-between gap-3"
          x-data="{ count: 0, target: {{ (int)$value }} }"
          x-init="
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || target === 0) {
@@ -55,13 +54,17 @@
             }
          ">
         <div class="flex items-baseline gap-2">
-            <span class="font-mono text-[2rem] leading-none tracking-[-0.04em] font-semibold tabular-nums text-ink" x-text="count">
+            <span class="font-mono text-3xl leading-none tracking-tight font-bold tabular-nums text-ink" x-text="count">
                 {{ $value }}
             </span>
             @if($subtitle)
-                <span class="font-mono text-[11px] uppercase tracking-wider text-ink-muted">{{ $subtitle }}</span>
+                <span class="text-xs font-medium text-ink-muted">{{ $subtitle }}</span>
             @endif
         </div>
-        <span class="material-symbols-outlined text-[18px] text-ink-muted/50">{{ $icon }}</span>
+        @if($badge)
+            <span class="w-8 h-8 rounded-lg bg-surface-subtle text-ink-muted flex items-center justify-center transition-colors duration-200 group-hover:text-ink" aria-hidden="true">
+                <span class="material-symbols-outlined text-[17px]">{{ $icon }}</span>
+            </span>
+        @endif
     </div>
 </div>

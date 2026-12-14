@@ -8,6 +8,7 @@ use App\Models\MemberProfile;
 use App\Models\Notification;
 use App\Models\Placement;
 use App\Models\ProgressNote;
+use App\Models\PsikotestAttempt;
 use App\Models\TrainingAttendance;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemberController extends Controller
 {
@@ -64,12 +66,37 @@ class MemberController extends Controller
             'attendances.training.trainer',
             'interviews.confirmation',
             'progressNotesAsMember.trainer',
+            'psikotestAttempts.answers',
         ]);
+
+        foreach ($member->psikotestAttempts as $psikotest) {
+            $psikotest->syncExpirationIfNeeded();
+        }
 
         $stages = MemberProfile::stageList();
         $timelineStages = $member->profile ? $member->profile->stage_details : [];
 
         return view('trainer.members.show', compact('member', 'stages', 'timelineStages'));
+    }
+
+    public function viewBerkasLamaran(Request $request, User $member): StreamedResponse
+    {
+        if (! $member->isMember() || ! $member->profile) {
+            abort(404, 'Data peserta tidak ditemukan.');
+        }
+
+        return $member->profile->streamBerkasLamaran($request->boolean('download'));
+    }
+
+    public function resetPsikotest(User $member, PsikotestAttempt $attempt): RedirectResponse
+    {
+        if (! $member->isMember() || $attempt->user_id !== $member->id) {
+            abort(404);
+        }
+
+        $attempt->delete();
+
+        return back()->with('success', 'Sesi psikotest peserta berhasil direset. Peserta dapat mengerjakan tes ulang dengan paket soal acak baru.');
     }
 
     public function updateStage(Request $request, User $member): RedirectResponse

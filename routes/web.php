@@ -7,12 +7,15 @@ use App\Http\Controllers\Member\JadwalInterviewController;
 use App\Http\Controllers\Member\JadwalPelatihanController;
 use App\Http\Controllers\Member\ModuleController as MemberModuleController;
 use App\Http\Controllers\Member\OnboardingController;
+use App\Http\Controllers\Member\PsikotestController as MemberPsikotestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardController;
 use App\Http\Controllers\Trainer\InterviewController as TrainerInterviewController;
 use App\Http\Controllers\Trainer\MemberController as TrainerMemberController;
 use App\Http\Controllers\Trainer\ModuleController as TrainerModuleController;
+use App\Http\Controllers\Trainer\RegistrationTokenController as TrainerRegistrationTokenController;
 use App\Http\Controllers\Trainer\TrainingController as TrainerTrainingController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -22,8 +25,14 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Root redirect
-Route::get('/', function () {
+// Root redirect (plus safe Google OAuth callback forwarding when redirect URI points to root)
+Route::get('/', function (Request $request) {
+    if ($request->session()->has('google_oauth_state')
+        && $request->filled('state')
+        && ($request->filled('code') || $request->filled('error'))) {
+        return app(AuthController::class)->handleGoogleCallback($request);
+    }
+
     if (Auth::check()) {
         return Auth::user()->isTrainer()
             ? redirect()->route('trainer.dashboard')
@@ -32,9 +41,18 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Authentication
+// Authentication & Registration
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register/verify-token', [AuthController::class, 'verifyRegistrationToken'])
+    ->middleware('throttle:12,1')
+    ->name('register.verify-token');
+Route::post('/register/reset-token', [AuthController::class, 'resetRegistrationToken'])->name('register.reset-token');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+Route::post('/auth/google/cancel', [AuthController::class, 'cancelPendingGoogle'])->name('auth.google.cancel');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Universal Profile Redirect
@@ -68,16 +86,43 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
     // Buku Saku Digital
     Route::get('/buku-saku', [BukuSakuController::class, 'index'])->name('buku-saku');
 
-    // Jadwal Pelatihan
+    // Jadwal Pelatihan & Absensi Kode Sesi
     Route::get('/jadwal-pelatihan', [JadwalPelatihanController::class, 'index'])->name('jadwal-pelatihan');
+    Route::post('/jadwal-pelatihan/{training}/absen', [JadwalPelatihanController::class, 'checkIn'])
+        ->middleware('throttle:20,1')
+        ->name('jadwal-pelatihan.absen');
 
     // Jadwal Interview & Konfirmasi Kehadiran
     Route::get('/jadwal-interview', [JadwalInterviewController::class, 'index'])->name('jadwal-interview');
     Route::post('/jadwal-interview/{interview}/confirm', [JadwalInterviewController::class, 'confirm'])->name('jadwal-interview.confirm');
 
-    // Profil Akun Member
+    // Psikotest Peserta
+    Route::prefix('psikotest')->name('psikotest.')->group(function () {
+        Route::get('/', [MemberPsikotestController::class, 'index'])->name('index');
+        Route::get('/matematika-dasar/contoh', [MemberPsikotestController::class, 'example'])->name('example');
+        Route::post('/matematika-dasar/mulai', [MemberPsikotestController::class, 'start'])->name('start');
+        Route::get('/attempt/{attempt}/soal/{no}', [MemberPsikotestController::class, 'question'])->name('question');
+        Route::post('/attempt/{attempt}/soal/{no}', [MemberPsikotestController::class, 'saveAnswer'])->name('save-answer');
+        Route::get('/attempt/{attempt}/review', [MemberPsikotestController::class, 'review'])->name('review');
+        Route::post('/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'finish'])->name('finish.post');
+        Route::get('/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'finished'])->name('finish');
+
+        // Simulasi Tes Kraepelin
+        Route::get('/simulasi/{mode}', [MemberPsikotestController::class, 'pauliShow'])
+            ->whereIn('mode', ['kraepelin'])
+            ->name('pauli.show');
+        Route::post('/simulasi/{mode}/mulai', [MemberPsikotestController::class, 'pauliStart'])
+            ->whereIn('mode', ['kraepelin'])
+            ->name('pauli.start');
+        Route::post('/simulasi/attempt/{attempt}/sync', [MemberPsikotestController::class, 'pauliSync'])->name('pauli.sync');
+        Route::post('/simulasi/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'pauliFinish'])->name('pauli.finish.post');
+        Route::get('/simulasi/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'pauliFinished'])->name('pauli.finish');
+    });
+
+    // Profil Akun Member & Berkas Pelamaran PDF
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/berkas-lamaran', [ProfileController::class, 'viewBerkasLamaran'])->name('berkas-lamaran');
 });
 
 // Trainer Routes
@@ -95,12 +140,21 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
     // Daftar & Detail Member
     Route::get('/members', [TrainerMemberController::class, 'index'])->name('members.index');
     Route::get('/members/{member}', [TrainerMemberController::class, 'show'])->name('members.show');
+    Route::get('/members/{member}/berkas-lamaran', [TrainerMemberController::class, 'viewBerkasLamaran'])->name('members.berkas-lamaran');
     Route::post('/members/{member}/stage', [TrainerMemberController::class, 'updateStage'])->name('members.update-stage');
     Route::post('/members/{member}/note', [TrainerMemberController::class, 'addNote'])->name('members.add-note');
     Route::post('/members/{member}/placement', [TrainerMemberController::class, 'updatePlacement'])->name('members.update-placement');
+    Route::delete('/members/{member}/psikotest/{attempt}', [TrainerMemberController::class, 'resetPsikotest'])->name('members.psikotest.reset');
+
+    // Token Pendaftaran Terenkripsi
+    Route::get('/token-pendaftaran', [TrainerRegistrationTokenController::class, 'index'])->name('registration-token.index');
+    Route::put('/token-pendaftaran', [TrainerRegistrationTokenController::class, 'update'])->name('registration-token.update');
+    Route::post('/token-pendaftaran/generate', [TrainerRegistrationTokenController::class, 'generate'])->name('registration-token.generate');
 
     // Kelola Pelatihan
     Route::resource('trainings', TrainerTrainingController::class);
+    Route::put('trainings/{training}/attendance-code', [TrainerTrainingController::class, 'updateAttendanceCode'])->name('trainings.update-attendance-code');
+    Route::post('trainings/{training}/attendance-code/regenerate', [TrainerTrainingController::class, 'regenerateAttendanceCode'])->name('trainings.regenerate-attendance-code');
     Route::post('trainings/{training}/attendance', [TrainerTrainingController::class, 'updateAttendance'])->name('trainings.update-attendance');
 
     // Kelola Interview

@@ -1,57 +1,65 @@
 <x-layouts.app title="Dashboard Member">
     <div class="space-y-8">
-        <!-- Swiss Header & Action Bar -->
-        <div class="pb-6 border-b border-rule flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div class="flex items-start sm:items-center gap-4">
-                <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}"
-                     class="w-16 h-16 rounded-none object-cover border border-rule-strong shrink-0">
+        <!-- Editorial Hero Banner + Action Decisions -->
+        <div class="swiss-panel p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex items-start sm:items-center gap-5">
+                <img src="{{ $user->avatar_url }}"
+                     alt="{{ $user->name }}"
+                     width="64"
+                     height="64"
+                     fetchpriority="high"
+                     class="w-16 h-16 rounded-2xl object-cover border border-rule shadow-subtle shrink-0">
                 <div>
                     <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-none bg-accent-subtle text-accent-text border border-accent/30">
-                            Peserta Aktif // Batch 14
+                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text border border-accent/25">
+                            Peserta Aktif
                         </span>
-                        <span class="font-mono text-[11px] text-ink-muted">
+                        <span class="text-xs font-medium text-ink-muted">
                             {{ $profile?->jurusan ?? 'Pencari Kerja' }}
                         </span>
                     </div>
-                    <h1 class="text-swiss-display text-ink">
+                    <h1 class="font-headline text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                         {{ $user->name }}
                     </h1>
-                    <p class="text-swiss-body text-ink-secondary mt-1 max-w-[65ch]">
-                        Pantau kemajuan kompetensi, jadwal pelatihan terpadu, dan jadwal wawancara mitra korporat secara langsung.
+                    <p class="text-sm text-ink-secondary mt-1 max-w-[65ch]">
+                        Pantau progres pelatihan vokasi, akses materi terbaru, dan konfirmasi jadwal wawancara industri Anda.
                     </p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <a href="{{ route('member.buku-saku') }}" class="px-4 py-2.5 swiss-btn-secondary text-xs flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[16px] text-ink-secondary">menu_book</span>
+                <a href="{{ route('member.psikotest.index') }}" class="min-h-[44px] px-4 py-2.5 swiss-btn-secondary text-xs font-semibold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[17px] text-accent-text" aria-hidden="true">psychology</span>
+                    <span>Psikotest</span>
+                </a>
+                <a href="{{ route('member.buku-saku') }}" class="min-h-[44px] px-4 py-2.5 swiss-btn-secondary text-xs font-semibold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[17px] text-ink-secondary" aria-hidden="true">menu_book</span>
                     <span>Buka Buku Saku</span>
                 </a>
-                <a href="{{ route('member.jadwal-interview') }}" class="px-4 py-2.5 swiss-btn-primary text-xs flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[16px]">event_available</span>
+                <a href="{{ route('member.jadwal-interview') }}" class="group min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs flex items-center gap-2">
                     <span>Jadwal Interview</span>
+                    <x-animated-icon name="arrow" />
                 </a>
             </div>
         </div>
 
-        <!-- 1. Progress Tracker Horizontal -->
+        <!-- 1. 6-Stage Career Pipeline -->
         <div class="swiss-panel p-6 md:p-8">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 mb-6 border-b border-rule-subtle">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 mb-5 border-b border-rule-subtle">
                 <div>
-                    <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-muted block mb-1">
-                        01 // Progres Pipeline
+                    <span class="text-xs font-semibold uppercase tracking-wider text-accent-text block mb-1">
+                        01 · Progres Pipeline
                     </span>
-                    <h2 class="text-swiss-h1 text-ink">
+                    <h2 class="font-headline text-xl font-bold text-ink">
                         Alur Perjalanan Karir Member
                     </h2>
                     <p class="text-xs text-ink-secondary mt-1">
-                        6 Tahapan terstruktur dari pendaftaran hingga penempatan kerja
+                        Enam tahapan terstruktur dari pendaftaran hingga penempatan kerja
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="font-mono text-[11px] uppercase tracking-wider text-ink-muted">Kemajuan</span>
-                    <span class="font-mono text-sm font-semibold tabular-nums px-2.5 py-1 rounded-none bg-accent-subtle text-accent-text border border-accent/30">
+                    <span class="text-xs font-medium text-ink-muted">Kemajuan</span>
+                    <span class="font-mono text-sm font-bold tabular-nums px-3 py-1 rounded-full bg-accent-subtle text-accent-text border border-accent/25">
                         {{ $progressPercentage }}%
                     </span>
                 </div>
@@ -60,49 +68,52 @@
             <x-progress-timeline :stages="$timelineStages" :currentStage="$profile?->tahap_saat_ini" />
         </div>
 
-        <!-- 2. KPI / Stat Cards (4-col / 12-col aligned) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <!-- 2. Real KPI Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             <x-stat-card title="Pelatihan Dihadiri" :value="$totalTrainingsAttended" subtitle="Sesi" icon="school" badge="Kehadiran" />
-            <x-stat-card title="Jadwal Interview" :value="$totalInterviews" subtitle="Mitra" icon="contact_mail" badge="Peluang" badgeType="info" />
-            <x-stat-card title="Tahap Perjalanan" :value="$profile ? $profile->progress_percentage : 16" subtitle="%" icon="trending_up" badge="Aktif" badgeType="success" />
-            <x-stat-card title="Pemberitahuan" :value="$notifications->count()" subtitle="Pesan" icon="notifications" badge="Update" />
+            <x-stat-card title="Jadwal Interview" :value="$totalInterviews" subtitle="Mitra" icon="contact_mail" badge="Peluang" />
+            <x-stat-card title="Tahap Perjalanan" :value="$progressPercentage" subtitle="%" icon="trending_up" badge="Aktif" badgeType="success" />
+            <x-stat-card title="Pemberitahuan" :value="$notifications->count()" subtitle="Pesan" icon="notifications" badge="Terkini" />
         </div>
 
-        <!-- 3. Upcoming Training & Upcoming Interview (12-Col Grid) -->
+        <!-- 3. Priority Schedules Split (Decision Cards) -->
         <div class="grid grid-cols-12 gap-6">
             <!-- Next Training -->
             <div class="col-span-12 lg:col-span-6 swiss-panel p-6 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between pb-4 border-b border-rule-subtle mb-5">
-                        <div class="flex items-center gap-2">
-                            <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-muted">02 //</span>
-                            <h3 class="text-swiss-h3 text-ink">Pelatihan Terdekat</h3>
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">02 · Pelatihan Terdekat</span>
+                            <h3 class="font-headline text-base font-bold text-ink mt-0.5">Agenda Kelas Berikutnya</h3>
                         </div>
                         @if($nextTraining)
-                            <x-badge-status :status="$nextTraining->tipe" />
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-accent-subtle text-accent-text border border-accent/25">{{ $nextTraining->display_code }}</span>
+                                <x-badge-status :status="$nextTraining->tipe" />
+                            </div>
                         @endif
                     </div>
 
                     @if($nextTraining)
                         <div class="space-y-4">
-                            <h4 class="text-swiss-h2 text-ink">
+                            <h4 class="font-headline text-lg font-bold text-ink leading-snug">
                                 {{ $nextTraining->judul }}
                             </h4>
-                            <p class="text-xs text-ink-secondary line-clamp-2 max-w-[60ch]">
+                            <p class="text-xs sm:text-sm text-ink-secondary line-clamp-2 max-w-[60ch]">
                                 {{ $nextTraining->materi }}
                             </p>
 
-                            <div class="grid grid-cols-2 gap-4 pt-3 border-t border-rule-subtle text-xs">
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-rule-subtle text-xs">
                                 <div>
-                                    <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">Tanggal</span>
-                                    <span class="font-mono font-medium tabular-nums text-ink">{{ $nextTraining->tanggal->format('d M Y') }}</span>
+                                    <span class="text-[11px] font-medium text-ink-muted block mb-0.5">Tanggal</span>
+                                    <span class="font-mono font-semibold tabular-nums text-ink">{{ $nextTraining->tanggal->format('d M Y') }}</span>
                                 </div>
                                 <div>
-                                    <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">Waktu</span>
-                                    <span class="font-mono font-medium tabular-nums text-ink">{{ substr($nextTraining->jam_mulai, 0, 5) }}–{{ substr($nextTraining->jam_selesai, 0, 5) }} WIB</span>
+                                    <span class="text-[11px] font-medium text-ink-muted block mb-0.5">Waktu</span>
+                                    <span class="font-mono font-semibold tabular-nums text-ink">{{ substr($nextTraining->jam_mulai, 0, 5) }} - {{ substr($nextTraining->jam_selesai, 0, 5) }} WIB</span>
                                 </div>
                                 <div class="col-span-2">
-                                    <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">
+                                    <span class="text-[11px] font-medium text-ink-muted block mb-0.5">
                                         {{ $nextTraining->isOffline() ? 'Lokasi Ruangan' : 'Platform Meeting' }}
                                     </span>
                                     <span class="text-xs text-ink-secondary">
@@ -113,26 +124,27 @@
                         </div>
                     @else
                         <div class="py-10 text-center text-ink-muted">
-                            <span class="material-symbols-outlined text-3xl mb-2 opacity-50">event_busy</span>
+                            <span class="material-symbols-outlined text-3xl mb-2 opacity-50" aria-hidden="true">event_busy</span>
                             <p class="text-xs">Belum ada jadwal pelatihan terdekat.</p>
                         </div>
                     @endif
                 </div>
 
                 @if($nextTraining)
-                    <div class="mt-6 pt-4 border-t border-rule-subtle flex items-center justify-between gap-4">
+                    <div class="mt-6 pt-4 border-t border-rule-subtle flex flex-wrap items-center justify-between gap-4">
                         <div class="text-xs text-ink-secondary">
                             Instruktur: <span class="font-semibold text-ink">{{ $nextTraining->trainer->name }}</span>
                         </div>
                         @if($nextTraining->isOnline() && $nextTraining->link_meeting)
-                            <a href="{{ $nextTraining->link_meeting }}" target="_blank" class="px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[15px]">video_camera_front</span>
+                            <a href="{{ $nextTraining->link_meeting }}" target="_blank" rel="noopener noreferrer" class="group min-h-[40px] px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">video_camera_front</span>
                                 <span>Gabung Meeting</span>
+                                <x-animated-icon name="external" />
                             </a>
                         @else
-                            <a href="{{ route('member.jadwal-pelatihan') }}" class="px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
+                            <a href="{{ route('member.jadwal-pelatihan') }}" class="group min-h-[40px] px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
                                 <span>Lihat Detail</span>
-                                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                <x-animated-icon name="arrow" />
                             </a>
                         @endif
                     </div>
@@ -143,9 +155,9 @@
             <div class="col-span-12 lg:col-span-6 swiss-panel p-6 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between pb-4 border-b border-rule-subtle mb-5">
-                        <div class="flex items-center gap-2">
-                            <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-muted">03 //</span>
-                            <h3 class="text-swiss-h3 text-ink">Interview Terdekat</h3>
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">03 · Interview Terdekat</span>
+                            <h3 class="font-headline text-base font-bold text-ink mt-0.5">Rekrutmen Mitra Industri</h3>
                         </div>
                         @if($nextInterview && $nextInterview->confirmation)
                             <x-badge-status :status="$nextInterview->confirmation->status" />
@@ -156,73 +168,135 @@
                         <div class="space-y-4">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <h4 class="text-swiss-h2 text-ink">
+                                    <h4 class="font-headline text-lg font-bold text-ink">
                                         {{ $nextInterview->perusahaan }}
                                     </h4>
                                     <p class="text-sm font-medium text-accent-text mt-0.5">
                                         {{ $nextInterview->posisi }}
                                     </p>
                                 </div>
-                                <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-none border border-rule bg-surface-subtle text-ink-secondary">
+                                <span class="font-mono text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-full border border-rule bg-surface-subtle text-ink-secondary">
                                     {{ strtoupper($nextInterview->tipe) }}
                                 </span>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-4 pt-3 border-t border-rule-subtle text-xs">
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-rule-subtle text-xs">
                                 <div>
-                                    <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">Tanggal</span>
-                                    <span class="font-mono font-medium tabular-nums text-ink">{{ $nextInterview->tanggal->format('d M Y') }}</span>
+                                    <span class="text-[11px] font-medium text-ink-muted block mb-0.5">Tanggal</span>
+                                    <span class="font-mono font-semibold tabular-nums text-ink">{{ $nextInterview->tanggal->format('d M Y') }}</span>
                                 </div>
                                 <div>
-                                    <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mb-0.5">Pukul</span>
-                                    <span class="font-mono font-medium tabular-nums text-ink">{{ substr($nextInterview->jam, 0, 5) }} WIB</span>
+                                    <span class="text-[11px] font-medium text-ink-muted block mb-0.5">Pukul</span>
+                                    <span class="font-mono font-semibold tabular-nums text-ink">{{ substr($nextInterview->jam, 0, 5) }} WIB</span>
                                 </div>
                             </div>
 
                             @if($nextInterview->confirmation && $nextInterview->confirmation->status === 'menunggu')
-                                <div class="p-3 rounded-none bg-status-warning-subtle border border-status-warning/30 border-l-2 border-l-status-warning text-xs flex items-center justify-between gap-2">
+                                <div class="p-3.5 rounded-xl bg-status-warning-subtle border border-status-warning/30 text-xs flex items-center justify-between gap-3">
                                     <div class="flex items-center gap-2 text-ink">
-                                        <span class="material-symbols-outlined text-[16px] text-status-warning">priority_high</span>
-                                        <span>Konfirmasi kehadiran diperlukan segera.</span>
+                                        <span class="material-symbols-outlined text-[17px] text-status-warning shrink-0" aria-hidden="true">priority_high</span>
+                                        <span class="font-medium">Konfirmasi kehadiran diperlukan segera.</span>
                                     </div>
-                                    <a href="{{ route('member.jadwal-interview') }}" class="swiss-link font-mono text-[11px] font-semibold text-status-warning uppercase">Konfirmasi</a>
+                                    <x-skiper40 variant="001" href="{{ route('member.jadwal-interview') }}" class="font-semibold text-status-warning shrink-0">
+                                        Konfirmasi
+                                    </x-skiper40>
                                 </div>
                             @endif
                         </div>
                     @else
                         <div class="py-10 text-center text-ink-muted">
-                            <span class="material-symbols-outlined text-3xl mb-2 opacity-50">work_outline</span>
+                            <span class="material-symbols-outlined text-3xl mb-2 opacity-50" aria-hidden="true">work_outline</span>
                             <p class="text-xs">Belum ada jadwal wawancara kerja yang dijadwalkan.</p>
                         </div>
                     @endif
                 </div>
 
                 @if($nextInterview)
-                    <div class="mt-6 pt-4 border-t border-rule-subtle flex items-center justify-between gap-4">
+                    <div class="mt-6 pt-4 border-t border-rule-subtle flex flex-wrap items-center justify-between gap-4">
                         <span class="font-mono text-xs text-ink-muted tabular-nums">
                             Countdown: <span class="text-ink font-semibold">{{ $nextInterview->tanggal->diffForHumans() }}</span>
                         </span>
-                        <a href="{{ route('member.jadwal-interview') }}" class="px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
+                        <a href="{{ route('member.jadwal-interview') }}" class="group min-h-[40px] px-4 py-2 swiss-btn-primary text-xs flex items-center gap-1.5">
                             <span>Buka & Konfirmasi</span>
-                            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                            <x-animated-icon name="arrow" />
                         </a>
                     </div>
                 @endif
             </div>
         </div>
 
-        <!-- 4. Progress Notes from Trainer & Recent Notifications (12-Col Grid) -->
+        <!-- 4. Skiper 49 Inverted Perspective Carousel (Featured Modules & Training Highlights) -->
+        @php
+            $carouselItems = collect();
+            foreach ($upcomingTrainings as $ut) {
+                $carouselItems->push([
+                    'kind' => 'Sesi Pelatihan',
+                    'badge' => strtoupper($ut->tipe),
+                    'title' => $ut->judul,
+                    'desc' => $ut->materi,
+                    'meta' => $ut->tanggal->format('d M Y') . ' · ' . $ut->trainer->name,
+                    'url' => route('member.jadwal-pelatihan'),
+                    'cta' => 'Buka Jadwal',
+                ]);
+            }
+            foreach ($featuredModules as $mod) {
+                $carouselItems->push([
+                    'kind' => 'Materi Belajar',
+                    'badge' => strtoupper($mod->file_type),
+                    'title' => $mod->judul,
+                    'desc' => $mod->deskripsi ?? 'Materi pelatihan vokasi siap pelajari.',
+                    'meta' => $mod->kategori . ' · ' . $mod->formatted_file_size,
+                    'url' => route('member.modules.index'),
+                    'cta' => 'Pelajari Modul',
+                ]);
+            }
+        @endphp
+
+        @if($carouselItems->count() > 0)
+            <x-perspective-carousel title="Sorotan Agenda & Modul Belajar"
+                                    subtitle="Dek Interaktif 3D · Geser atau klik panah"
+                                    :autoplay="true"
+                                    :count="$carouselItems->count()">
+                @foreach($carouselItems as $item)
+                    <div class="swiper-slide h-auto">
+                        <div class="h-full min-h-[250px] p-6 rounded-2xl bg-surface-subtle/70 border border-rule flex flex-col justify-between gap-5 transition-colors hover:border-rule-strong">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-semibold text-accent-text">{{ $item['kind'] }}</span>
+                                    <span class="font-mono text-[10px] font-semibold px-2.5 py-0.5 rounded-full border border-rule bg-surface-elevated text-ink-secondary">
+                                        {{ $item['badge'] }}
+                                    </span>
+                                </div>
+                                <h3 class="font-headline text-base font-bold text-ink leading-snug line-clamp-2">
+                                    {{ $item['title'] }}
+                                </h3>
+                                <p class="text-xs text-ink-secondary leading-relaxed line-clamp-3">
+                                    {{ $item['desc'] }}
+                                </p>
+                            </div>
+                            <div class="pt-4 border-t border-rule-subtle flex items-center justify-between gap-2">
+                                <span class="font-mono text-[11px] text-ink-muted truncate">{{ $item['meta'] }}</span>
+                                <x-skiper40 variant="001" href="{{ $item['url'] }}" class="text-xs font-semibold text-accent-text shrink-0">
+                                    {{ $item['cta'] }}
+                                </x-skiper40>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </x-perspective-carousel>
+        @endif
+
+        <!-- 5. Progress Notes & Notifications -->
         <div class="grid grid-cols-12 gap-6">
-            <!-- Progress Notes from Trainer (8 cols) -->
             <div class="col-span-12 lg:col-span-8 swiss-panel p-6">
                 <div class="flex items-center justify-between pb-4 border-b border-rule-subtle mb-4">
-                    <div class="flex items-center gap-2">
-                        <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-muted">04 //</span>
-                        <h3 class="text-swiss-h3 text-ink">Catatan Perkembangan dari Trainer</h3>
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">04 · Mentoring</span>
+                        <h3 class="font-headline text-base font-bold text-ink mt-0.5">Catatan Perkembangan dari Trainer</h3>
                     </div>
-                    <a href="{{ route('member.buku-saku') }}" class="swiss-link font-mono text-[11px] font-semibold uppercase tracking-wider text-accent-text">
-                        Lihat Buku Saku &rarr;
-                    </a>
+                    <x-skiper40 variant="001" href="{{ route('member.buku-saku') }}" class="text-xs font-semibold text-accent-text">
+                        Lihat Buku Saku
+                    </x-skiper40>
                 </div>
 
                 @php
@@ -232,27 +306,26 @@
                 <div class="divide-y divide-rule-subtle">
                     @forelse($latestNotes as $note)
                         <div class="py-4 first:pt-1 last:pb-1 space-y-1.5">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <span class="font-semibold text-xs text-ink">{{ $note->trainer->name }}</span>
                                 <span class="font-mono text-[11px] text-ink-muted tabular-nums">{{ $note->created_at->diffForHumans() }}</span>
                             </div>
-                            <p class="text-swiss-body text-ink-secondary max-w-[70ch]">
+                            <p class="text-sm text-ink-secondary leading-relaxed max-w-[70ch]">
                                 "{{ $note->catatan }}"
                             </p>
                         </div>
                     @empty
                         <div class="text-center py-8 text-ink-muted text-xs">
-                            Belum ada catatan evaluasi dari trainer.
+                            Belum ada catatan evaluasi dari instruktur.
                         </div>
                     @endforelse
                 </div>
             </div>
 
-            <!-- Notifications Mini Feed (4 cols) -->
             <div class="col-span-12 lg:col-span-4 swiss-panel p-6">
                 <div class="flex items-center justify-between pb-4 border-b border-rule-subtle mb-4">
-                    <h3 class="text-swiss-h3 text-ink">Pemberitahuan</h3>
-                    <span class="font-mono text-[11px] text-ink-muted tabular-nums">{{ $notifications->count() }} Terkini</span>
+                    <h3 class="font-headline text-base font-bold text-ink">Pemberitahuan</h3>
+                    <span class="font-mono text-xs text-ink-muted tabular-nums">{{ $notifications->count() }} Terkini</span>
                 </div>
 
                 <div class="divide-y divide-rule-subtle">

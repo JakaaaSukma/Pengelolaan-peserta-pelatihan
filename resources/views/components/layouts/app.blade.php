@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="view-transition" content="same-origin">
-    <title>{{ $title ?? 'Dashboard' }} — {{ config('app.name', 'Monitoring Pelatihan Kerja') }}</title>
+    <title>{{ $title ?? 'Dashboard' }} | {{ config('app.name', 'Monitoring Pelatihan Kerja') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400..600,0..1,0&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -23,61 +23,71 @@
     </script>
 </head>
 <body class="bg-surface text-ink font-sans antialiased min-h-screen relative overflow-x-hidden pb-20 md:pb-0">
-    <!-- Accessible Skip Link -->
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-fg focus:font-mono focus:text-xs focus:uppercase focus:tracking-wider">
+    <a href="#main-content"
+       x-data
+       :inert="$store.examLock.locked"
+       x-show="!$store.examLock.locked"
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-accent-fg focus:text-xs focus:font-semibold">
         Lewati ke konten utama
     </a>
 
-    <!-- Top Navigation Bar (Header) -->
     @include('partials.header')
 
-    <!-- Main Content Area -->
-    <div class="flex flex-col min-h-screen">
-        <!-- Page Main Container: 12-Col Swiss Grid Discipline -->
-        <main id="main-content" class="w-full max-w-[1440px] mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-12 flex-1">
-            <!-- Flash Message Alerts -->
+    {{-- Skiper 19 SVG Follow Scroll Ambient Kinetic Path --}}
+    <x-svg-follow-scroll variant="ribbon" />
+
+    <div class="flex flex-col min-h-screen relative z-10">
+        <main id="main-content" class="w-full max-w-[1400px] mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-14 flex-1">
             @if(session('success'))
-                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-none bg-surface-elevated border border-rule border-l-2 border-l-status-success text-ink flex items-center justify-between">
+                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-status-success/30 text-ink shadow-subtle flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <span class="material-symbols-outlined text-status-success text-[18px]">check_circle</span>
+                        <span class="w-8 h-8 rounded-lg bg-status-success-subtle text-status-success flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                        </span>
                         <span class="text-sm font-medium">{{ session('success') }}</span>
                     </div>
-                    <button @click="show = false" class="text-ink-muted hover:text-ink transition-colors duration-120" aria-label="Tutup pesan">
-                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    <button type="button" @click="show = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup pesan">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                     </button>
                 </div>
             @endif
 
             @if(session('error'))
-                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-none bg-surface-elevated border border-rule border-l-2 border-l-status-danger text-ink flex items-center justify-between">
+                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-status-danger/30 text-ink shadow-subtle flex items-center justify-between gap-3" role="alert">
                     <div class="flex items-center gap-3">
-                        <span class="material-symbols-outlined text-status-danger text-[18px]">error</span>
+                        <span class="w-8 h-8 rounded-lg bg-status-danger-subtle text-status-danger flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                        </span>
                         <span class="text-sm font-medium">{{ session('error') }}</span>
                     </div>
-                    <button @click="show = false" class="text-ink-muted hover:text-ink transition-colors duration-120" aria-label="Tutup pesan">
-                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    <button type="button" @click="show = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup pesan">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                     </button>
                 </div>
             @endif
 
             @if(session('info'))
-                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-none bg-surface-elevated border border-rule border-l-2 border-l-accent text-ink flex items-center justify-between">
+                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-accent/30 text-ink shadow-subtle flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <span class="material-symbols-outlined text-accent-text text-[18px]">info</span>
+                        <span class="w-8 h-8 rounded-lg bg-accent-subtle text-accent-text flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                        </span>
                         <span class="text-sm font-medium">{{ session('info') }}</span>
                     </div>
-                    <button @click="show = false" class="text-ink-muted hover:text-ink transition-colors duration-120" aria-label="Tutup pesan">
-                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    <button type="button" @click="show = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup pesan">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                     </button>
                 </div>
             @endif
 
             @if($errors->any())
-                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-none bg-surface-elevated border border-rule border-l-2 border-l-status-danger text-ink flex items-start justify-between gap-4" role="alert">
+                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-status-danger/30 text-ink shadow-subtle flex items-start justify-between gap-4" role="alert">
                     <div class="flex items-start gap-3">
-                        <span class="material-symbols-outlined text-status-danger text-[18px] mt-0.5 shrink-0">error</span>
+                        <span class="w-8 h-8 rounded-lg bg-status-danger-subtle text-status-danger flex items-center justify-center shrink-0 mt-0.5">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                        </span>
                         <div class="text-xs sm:text-sm space-y-1">
-                            <p class="font-semibold text-status-danger uppercase font-mono text-[11px] tracking-wider">Terdapat kesalahan pada input:</p>
+                            <p class="font-semibold text-status-danger">Terdapat kesalahan pada input:</p>
                             <ul class="list-disc list-inside space-y-0.5 text-ink-secondary">
                                 @foreach($errors->all() as $error)
                                     <li>{{ $error }}</li>
@@ -85,30 +95,39 @@
                             </ul>
                         </div>
                     </div>
-                    <button @click="show = false" class="text-ink-muted hover:text-ink transition-colors duration-120 shrink-0" aria-label="Tutup pesan">
-                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    <button type="button" @click="show = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0" aria-label="Tutup pesan">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                     </button>
                 </div>
             @endif
 
-            <!-- Slot Page Content -->
             {{ $slot }}
         </main>
 
-        <!-- Minimal Swiss Hairline Footer -->
-        <footer class="w-full border-t border-rule-subtle bg-surface">
-            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                <span>TalentTrack // Sistem Monitoring Pelatihan Kerja</span>
-                <span class="tabular-nums">&copy; {{ date('Y') }}</span>
+        <footer class="w-full border-t border-rule-subtle bg-surface transition-opacity duration-200"
+                x-data
+                :inert="$store.examLock.locked"
+                :class="$store.examLock.locked ? 'pointer-events-none opacity-45 select-none' : ''">
+            <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-ink-muted">
+                <div class="flex items-center gap-2.5">
+                    <span class="font-headline font-semibold text-ink">TalentTrack</span>
+                    <span>·</span>
+                    <span>Sistem Monitoring Member Pelatihan Kerja</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <x-skiper40 variant="000" href="{{ route('modules') }}" class="text-xs font-medium text-ink-secondary hover:text-ink">
+                        Katalog Modul
+                    </x-skiper40>
+                    <x-skiper40 variant="000" href="{{ route('profile') }}" class="text-xs font-medium text-ink-secondary hover:text-ink">
+                        Profil Akun
+                    </x-skiper40>
+                    <span class="font-mono text-[11px] tabular-nums">&copy; {{ date('Y') }}</span>
+                </div>
             </div>
         </footer>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
     @include('partials.bottom-nav')
-
-    <!-- Global Toast Component -->
     @include('components.toast')
-
 </body>
 </html>

@@ -27,68 +27,150 @@ class OnboardingController extends Controller
         $user = Auth::user();
 
         $validated = $request->validate([
-            'nik' => ['required', 'string', 'max:20'],
+            // Bagian 1 - Kolom Wajib (*) sesuai formulir Calon Peserta Magang
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'email_aktif' => ['required', 'email', 'max:255'],
             'tempat_lahir' => ['required', 'string', 'max:100'],
             'tanggal_lahir' => ['required', 'date'],
             'jenis_kelamin' => ['required', 'in:L,P'],
-            'status_pernikahan' => ['required', 'string', 'max:50'],
-            'alamat' => ['required', 'string'],
+            'status_nikah_singkat' => ['required', 'in:SUDAH MENIKAH,BELUM MENIKAH'],
+            'status_ptkp' => ['required', 'in:TK,K0,K1,K2,K3'],
+            'golongan_darah' => ['required', 'in:A,B,AB,O'],
+            'nik' => ['required', 'string', 'max:20'],
+            'no_kk' => ['required', 'string', 'max:30'],
+            'kewarganegaraan' => ['required', 'in:INDONESIA,WNA'],
+            'tinggi_badan' => ['required', 'string', 'max:20'],
+            'berat_badan' => ['required', 'string', 'max:20'],
+            'provinsi_ktp' => ['required', 'string', 'max:120'],
+            'kota_ktp' => ['required', 'string', 'max:120'],
+            'alamat_ktp' => ['required', 'string'],
+            'alamat_domisili' => ['required', 'string'],
+            'nama_ibu' => ['required', 'string', 'max:150'],
+            'pekerjaan_ibu' => ['required', 'string', 'max:150'],
+            'nama_ayah' => ['required', 'string', 'max:150'],
+            'pekerjaan_ayah' => ['required', 'string', 'max:150'],
             'no_hp' => ['required', 'string', 'max:25'],
-            'pendidikan_terakhir' => ['required', 'string', 'max:100'],
-            'jurusan' => ['required', 'string', 'max:100'],
-            'pengalaman_kerja' => ['nullable', 'string'],
-            'skill' => ['required', 'string'],
-            'sertifikat' => ['nullable', 'string'],
-            'bidang_minat' => ['required', 'string', 'max:150'],
-            'lokasi_minat' => ['required', 'string', 'max:150'],
-            'ekspektasi_gaji' => ['nullable', 'string', 'max:100'],
-            'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
-            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'no_telepon_keluarga' => ['required', 'string', 'max:30'],
+            'nama_keluarga_darurat' => ['required', 'string', 'max:150'],
+            'hubungan_keluarga' => ['required', 'in:AYAH,IBU,KAKA,ADIK'],
+            'sekolah_dasar' => ['required', 'string', 'max:200'],
+            'sekolah_smp' => ['required', 'string', 'max:200'],
+            'sekolah_sma' => ['required', 'string', 'max:200'],
+            'jurusan_sma' => ['required', 'string', 'max:150'],
+            'agama' => ['required', 'string', 'max:40'],
+            'tujuan_perusahaan' => ['required', 'string', 'max:200'],
+
+            // Bagian 1 - Kolom Opsional (tanpa *)
+            'universitas' => ['nullable', 'string', 'max:200'],
+            'no_npwp' => ['nullable', 'string', 'max:40'],
+            'alamat_npwp' => ['nullable', 'string', 'max:1000'],
+            'tanggal_vaksin_1' => ['nullable', 'date'],
+            'jenis_vaksin_1' => ['nullable', 'string', 'max:100'],
+            'tempat_vaksin_1' => ['nullable', 'string', 'max:150'],
+
+            // Bagian 2 & 3 - Bukti Follow & Saluran WhatsApp (Opsional)
+            'bukti_follow_ig_1' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
+            'bukti_follow_ig_2' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
+            'joined_wa_channel' => ['nullable', 'boolean'],
         ], [
-            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi (huruf kapital).',
+            'email_aktif.required' => 'Email aktif wajib diisi.',
+            'email_aktif.email' => 'Format email aktif tidak valid.',
             'tempat_lahir.required' => 'Tempat lahir wajib diisi.',
             'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
-            'alamat.required' => 'Alamat lengkap domisili wajib diisi.',
-            'no_hp.required' => 'Nomor HP/WhatsApp aktif wajib diisi.',
-            'pendidikan_terakhir.required' => 'Pendidikan terakhir wajib diisi.',
-            'jurusan.required' => 'Jurusan pendidikan wajib diisi.',
-            'skill.required' => 'Keahlian atau keahlian utama wajib diisi.',
-            'bidang_minat.required' => 'Bidang pekerjaan yang diminati wajib diisi.',
-            'lokasi_minat.required' => 'Lokasi penempatan kerja yang diminati wajib diisi.',
-            'foto.image' => 'File foto profil harus berformat gambar (JPG/PNG/WEBP).',
-            'foto.max' => 'Ukuran foto maksimal 2MB.',
-            'cv.mimes' => 'File CV harus berformat PDF.',
-            'cv.max' => 'Ukuran file CV maksimal 5MB.',
+            'status_nikah_singkat.required' => 'Status pernikahan (Sudah/Belum Menikah) wajib dipilih.',
+            'status_ptkp.required' => 'Status tanggungan (TK/K0/K1/K2/K3) wajib dipilih.',
+            'golongan_darah.required' => 'Golongan darah wajib dipilih.',
+            'nik.required' => 'NIK KTP wajib diisi.',
+            'no_kk.required' => 'Nomor Kartu Keluarga wajib diisi.',
+            'kewarganegaraan.required' => 'Kewarganegaraan wajib dipilih.',
+            'tinggi_badan.required' => 'Tinggi badan wajib diisi.',
+            'berat_badan.required' => 'Berat badan wajib diisi.',
+            'provinsi_ktp.required' => 'Provinsi sesuai KTP wajib diisi.',
+            'kota_ktp.required' => 'Kota/Kabupaten sesuai KTP wajib diisi.',
+            'alamat_ktp.required' => 'Alamat sesuai KTP wajib diisi lengkap.',
+            'alamat_domisili.required' => 'Alamat tempat tinggal saat ini wajib diisi.',
+            'nama_ibu.required' => 'Nama ibu kandung wajib diisi.',
+            'pekerjaan_ibu.required' => 'Pekerjaan ibu kandung wajib diisi.',
+            'nama_ayah.required' => 'Nama ayah kandung wajib diisi.',
+            'pekerjaan_ayah.required' => 'Pekerjaan ayah kandung wajib diisi.',
+            'no_hp.required' => 'Nomor WhatsApp aktif wajib diisi.',
+            'no_telepon_keluarga.required' => 'Nomor telepon keluarga yang dapat dihubungi wajib diisi.',
+            'nama_keluarga_darurat.required' => 'Nama keluarga yang dapat dihubungi wajib diisi.',
+            'hubungan_keluarga.required' => 'Hubungan keluarga wajib dipilih.',
+            'sekolah_dasar.required' => 'Riwayat Sekolah Dasar (Nama Sekolah::Tahun) wajib diisi.',
+            'sekolah_smp.required' => 'Riwayat Sekolah Lanjutan Tingkat Pertama (Nama Sekolah::Tahun) wajib diisi.',
+            'sekolah_sma.required' => 'Riwayat Sekolah Menengah Tingkat Atas (Nama Sekolah::Tahun) wajib diisi.',
+            'jurusan_sma.required' => 'Jurusan Sekolah Menengah Tingkat Atas wajib diisi.',
+            'agama.required' => 'Agama wajib diisi.',
+            'tujuan_perusahaan.required' => 'Tujuan perusahaan wajib diisi.',
+            'bukti_follow_ig_1.mimes' => 'Bukti follow IG harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_follow_ig_1.max' => 'Ukuran berkas bukti follow maksimal 5MB.',
+            'bukti_follow_ig_2.mimes' => 'Bukti follow akun official harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_follow_ig_2.max' => 'Ukuran berkas bukti follow maksimal 5MB.',
         ]);
+
+        // Normalisasi kapital sesuai instruksi formulir
+        foreach ([
+            'nama_lengkap',
+            'alamat_ktp',
+            'alamat_domisili',
+            'nama_ibu',
+            'pekerjaan_ibu',
+            'nama_ayah',
+            'pekerjaan_ayah',
+            'agama',
+            'tujuan_perusahaan',
+        ] as $upperField) {
+            if (! empty($validated[$upperField])) {
+                $validated[$upperField] = mb_strtoupper(trim($validated[$upperField]));
+            }
+        }
+
+        // Sinkronkan nama akun dengan NAMA LENGKAP
+        $user->name = $validated['nama_lengkap'];
+        $user->save();
 
         $profile = MemberProfile::firstOrNew(['user_id' => $user->id]);
 
-        if ($request->hasFile('foto')) {
-            if ($profile->foto) {
-                Storage::disk('public')->delete($profile->foto);
+        if ($request->hasFile('bukti_follow_ig_1')) {
+            if ($profile->bukti_follow_ig_1) {
+                Storage::disk('public')->delete($profile->bukti_follow_ig_1);
             }
-            $validated['foto'] = $request->file('foto')->store('avatars', 'public');
+            $validated['bukti_follow_ig_1'] = $request->file('bukti_follow_ig_1')->store('follow_proofs', 'public');
         }
 
-        if ($request->hasFile('cv')) {
-            if ($profile->cv_path) {
-                Storage::disk('public')->delete($profile->cv_path);
+        if ($request->hasFile('bukti_follow_ig_2')) {
+            if ($profile->bukti_follow_ig_2) {
+                Storage::disk('public')->delete($profile->bukti_follow_ig_2);
             }
-            $validated['cv_path'] = $request->file('cv')->store('cv_files', 'public');
+            $validated['bukti_follow_ig_2'] = $request->file('bukti_follow_ig_2')->store('follow_proofs', 'public');
         }
+
+        $validated['joined_wa_channel'] = $request->boolean('joined_wa_channel');
+
+        // Sinkronisasi ke kolom ringkasan eksisting untuk Dashboard & Trainer
+        $validated['alamat'] = $validated['alamat_domisili'];
+        $validated['status_pernikahan'] = $validated['status_nikah_singkat'] . ' (' . $validated['status_ptkp'] . ')';
+        $validated['jurusan'] = $validated['jurusan_sma'];
+        $validated['pendidikan_terakhir'] = filled($validated['universitas'] ?? null)
+            ? 'Universitas (' . $validated['universitas'] . ')'
+            : 'SMA / SMK (' . $validated['jurusan_sma'] . ')';
+        $validated['bidang_minat'] = $validated['tujuan_perusahaan'];
+        $validated['lokasi_minat'] = $validated['kota_ktp'] . ', ' . $validated['provinsi_ktp'];
 
         $validated['is_profile_complete'] = true;
-        // Advance stage to pelatihan if still in pendaftaran / melengkapi_data
         if (in_array($profile->tahap_saat_ini, ['pendaftaran', 'melengkapi_data', null])) {
             $validated['tahap_saat_ini'] = 'pelatihan';
         }
+
+        unset($validated['nama_lengkap']);
 
         $profile->fill($validated);
         $profile->save();
 
         return redirect()->route('member.dashboard')
-            ->with('success', 'Data profil pencari kerja Anda berhasil disimpan. Selamat datang di tahap Pelatihan Vokasi!');
+            ->with('success', 'Data Calon Peserta Magang berhasil disimpan. Selamat datang di tahap Pelatihan Vokasi!');
     }
 }
-

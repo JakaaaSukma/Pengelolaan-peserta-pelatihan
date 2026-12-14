@@ -16,6 +16,11 @@ class TrainingAttendance extends Model
         'status_kehadiran',
         'nilai',
         'catatan',
+        'checked_in_at',
+    ];
+
+    protected $casts = [
+        'checked_in_at' => 'datetime',
     ];
 
     public function training(): BelongsTo
