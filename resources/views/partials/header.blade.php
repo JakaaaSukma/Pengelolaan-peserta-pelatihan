@@ -73,13 +73,85 @@
             </button>
 
             <!-- Notifications (Animated Bell) -->
-            <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
+            @php
+                $headerUser = Auth::user();
+                $headerNotifications = $headerUser->notifications()->latest()->take(8)->get();
+                $headerUnreadCount = $headerUser->unreadNotifications()->count();
+                $headerNotificationItems = $headerNotifications->map(fn ($n) => [
+                    'id' => $n->id,
+                    'judul' => $n->judul,
+                    'pesan' => $n->pesan,
+                    'is_read' => (bool) $n->is_read,
+                    'time' => $n->created_at?->diffForHumans() ?? '',
+                    'read_url' => route('notifications.read', $n->id),
+                ])->values()->all();
+            @endphp
+            <div class="relative"
+                 x-data="{
+                    open: false,
+                    busy: false,
+                    unreadCount: {{ $headerUnreadCount }},
+                    items: @js($headerNotificationItems),
+                    csrfToken() {
+                        return document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+                    },
+                    async markRead(item) {
+                        if (!item || item.is_read || this.busy) return;
+                        item.is_read = true;
+                        this.unreadCount = Math.max(0, this.unreadCount - 1);
+                        try {
+                            const res = await fetch(item.read_url, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': this.csrfToken(),
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (typeof data.unread_count === 'number') {
+                                    this.unreadCount = data.unread_count;
+                                }
+                                window.dispatchEvent(new CustomEvent('notifications-updated', {
+                                    detail: { unreadCount: this.unreadCount, readId: item.id }
+                                }));
+                            }
+                        } catch (e) {
+                            // Keep responsive UI state
+                        }
+                    },
+                    async markAllRead() {
+                        if (this.unreadCount === 0 || this.busy) return;
+                        this.busy = true;
+                        this.items = this.items.map((item) => ({ ...item, is_read: true }));
+                        this.unreadCount = 0;
+                        try {
+                            const res = await fetch('{{ route('notifications.read-all') }}', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': this.csrfToken(),
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (res.ok) {
+                                window.dispatchEvent(new CustomEvent('notifications-updated', {
+                                    detail: { unreadCount: 0, allRead: true }
+                                }));
+                            }
+                        } finally {
+                            this.busy = false;
+                        }
+                    }
+                 }"
+                 @notifications-updated.window="if ($event.detail?.allRead) { items = items.map(i => ({...i, is_read: true})); unreadCount = 0; } else if ($event.detail?.readId) { items = items.map(i => i.id === $event.detail.readId ? {...i, is_read: true} : i); if (typeof $event.detail.unreadCount === 'number') unreadCount = $event.detail.unreadCount; }"
+                 @keydown.escape.window="open = false">
                 <button type="button"
                         @click="open = !open"
                         :aria-expanded="open.toString()"
+                        data-testid="notification-bell-button"
                         class="group relative w-10 h-10 rounded-xl bg-surface-elevated border border-rule text-ink-secondary hover:text-ink hover:border-rule-strong transition-colors flex items-center justify-center"
                         aria-label="Notifikasi">
-                    <x-animated-icon name="bell" :unread="Auth::user()->unreadNotifications->count() > 0" />
+                    <x-animated-icon name="bell" :unread="$headerUnreadCount > 0" unread-expr="unreadCount > 0" />
                 </button>
 
                 <div x-show="open"
@@ -91,28 +163,66 @@
                      x-transition:leave-start="opacity-100 translate-y-0"
                      x-transition:leave-end="opacity-0 translate-y-1"
                      style="display: none;"
+                     data-testid="notification-dropdown"
                      class="absolute right-0 mt-2 w-80 md:w-96 swiss-modal p-4 z-50">
-                    <div class="flex items-center justify-between pb-3 border-b border-rule-subtle mb-3">
-                        <span class="font-headline text-xs font-bold text-ink">Notifikasi</span>
-                        <span class="text-[11px] font-semibold text-accent-text bg-accent-subtle px-2 py-0.5 rounded-full tabular-nums">
-                            {{ Auth::user()->unreadNotifications->count() }} Baru
-                        </span>
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-rule-subtle mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="font-headline text-xs font-bold text-ink">Notifikasi</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums"
+                                  data-testid="notification-unread-badge"
+                                  :class="unreadCount > 0 ? 'text-accent-text bg-accent-subtle' : 'text-ink-muted bg-surface-subtle'"
+                                  x-text="unreadCount > 0 ? `${unreadCount} Baru` : 'Semua terbaca'">
+                                {{ $headerUnreadCount > 0 ? $headerUnreadCount . ' Baru' : 'Semua terbaca' }}
+                            </span>
+                        </div>
+                        <button type="button"
+                                x-show="unreadCount > 0"
+                                @click="markAllRead()"
+                                data-testid="mark-all-notifications-read"
+                                class="text-[11px] font-semibold text-accent-text hover:underline transition-colors shrink-0">
+                            Tandai semua dibaca
+                        </button>
                     </div>
                     <div class="flex flex-col divide-y divide-rule-subtle max-h-72 overflow-y-auto">
-                        @forelse(Auth::user()->notifications()->latest()->take(5)->get() as $notif)
-                            <div class="py-2.5 first:pt-0 last:pb-0">
+                        <template x-for="item in items" :key="item.id">
+                            <div class="py-2.5 px-2 -mx-2 rounded-lg transition-colors"
+                                 :data-notification-id="item.id"
+                                 :data-is-read="item.is_read ? 'true' : 'false'"
+                                 :class="item.is_read ? 'opacity-75' : 'bg-accent-subtle/35 hover:bg-accent-subtle/50'">
                                 <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-2 h-2 rounded-full shrink-0 {{ $notif->is_read ? 'bg-ink-muted/40' : 'bg-accent' }}" aria-hidden="true"></span>
-                                    <span class="font-medium text-xs text-ink truncate">{{ $notif->judul }}</span>
-                                    <span class="font-mono text-[10px] text-ink-muted ml-auto shrink-0 tabular-nums">{{ $notif->created_at->diffForHumans() }}</span>
+                                    <span x-show="!item.is_read"
+                                          class="w-2 h-2 rounded-full shrink-0 bg-accent"
+                                          aria-hidden="true"></span>
+                                    <span x-show="item.is_read"
+                                          class="material-symbols-outlined text-[14px] text-ink-muted shrink-0"
+                                          aria-hidden="true">drafts</span>
+                                    <span class="text-xs truncate"
+                                          :class="item.is_read ? 'font-medium text-ink-secondary' : 'font-semibold text-ink'"
+                                          x-text="item.judul"></span>
+                                    <span x-show="!item.is_read"
+                                          class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent text-accent-fg shrink-0">
+                                        Baru
+                                    </span>
+                                    <span class="font-mono text-[10px] text-ink-muted ml-auto shrink-0 tabular-nums" x-text="item.time"></span>
                                 </div>
-                                <p class="text-xs text-ink-secondary leading-relaxed">{{ $notif->pesan }}</p>
+                                <p class="text-xs leading-relaxed"
+                                   :class="item.is_read ? 'text-ink-muted' : 'text-ink-secondary'"
+                                   x-text="item.pesan"></p>
+                                <div x-show="!item.is_read" class="mt-1.5 flex justify-end">
+                                    <button type="button"
+                                            @click="markRead(item)"
+                                            :data-testid="`mark-notification-read-${item.id}`"
+                                            class="text-[11px] font-semibold text-accent-text hover:underline">
+                                        Tandai dibaca
+                                    </button>
+                                </div>
                             </div>
-                        @empty
+                        </template>
+                        <template x-if="items.length === 0">
                             <div class="text-center py-6 text-ink-muted text-xs">
-                                Tidak ada notifikasi baru saat ini.
+                                Tidak ada notifikasi saat ini.
                             </div>
-                        @endforelse
+                        </template>
                     </div>
                 </div>
             </div>

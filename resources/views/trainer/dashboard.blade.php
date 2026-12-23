@@ -20,6 +20,10 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <a href="{{ route('trainer.members.index', ['export' => 1]) }}" class="min-h-[44px] px-4 py-2.5 swiss-btn-secondary text-xs font-semibold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[17px] text-accent-text" aria-hidden="true">download</span>
+                    <span>Export Data</span>
+                </a>
                 <a href="{{ route('trainer.registration-token.index') }}" class="min-h-[44px] px-4 py-2.5 swiss-btn-secondary text-xs font-semibold flex items-center gap-2">
                     <span class="material-symbols-outlined text-[17px] text-accent-text" aria-hidden="true">vpn_key</span>
                     <span>Token Pendaftaran</span>

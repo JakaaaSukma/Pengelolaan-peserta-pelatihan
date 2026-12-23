@@ -1,5 +1,5 @@
 <x-layouts.app title="Detail Member - {{ $member->name }}">
-    <div class="space-y-8" x-data="{ activeTab: 'profil' }">
+    <div class="space-y-8" x-data="{ activeTab: 'profil', showDeleteModal: false }" @keydown.escape.window="showDeleteModal = false">
         <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
             <x-skiper40 variant="000" href="{{ route('trainer.members.index') }}" class="hover:text-ink flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
@@ -54,7 +54,73 @@
                     <span class="px-3 py-1.5 rounded-full border border-rule bg-surface-subtle text-xs text-ink-muted">CV Belum Diunggah</span>
                 @endif
 
+                <form action="{{ route('trainer.export.members') }}" method="POST" class="inline-flex items-center gap-1.5">
+                    @csrf
+                    <input type="hidden" name="scope" value="selected">
+                    <input type="hidden" name="member_ids[]" value="{{ $member->id }}">
+                    <select name="format" aria-label="Format export profil member" class="swiss-input py-2 px-2.5 text-xs w-auto">
+                        <option value="xlsx">XLSX</option>
+                        <option value="pdf">PDF</option>
+                        <option value="csv">CSV</option>
+                    </select>
+                    <button type="submit" class="min-h-[40px] px-3.5 py-2 swiss-btn-secondary text-xs inline-flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-accent-text" aria-hidden="true">download</span>
+                        <span>Export Profil</span>
+                    </button>
+                </form>
+
                 <x-badge-status :status="$member->latestPlacement?->status ?? 'proses'" />
+
+                <button type="button"
+                        @click="showDeleteModal = true"
+                        data-testid="detail-delete-member"
+                        class="min-h-[40px] px-3.5 py-2 rounded-lg border border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                    <span>Hapus Member</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Rekap Aktivitas & Riwayat Penolakan Member -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="member-activity-stats">
+            <div class="swiss-panel p-5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted block">Total Pelatihan</span>
+                <p class="font-mono text-2xl font-bold text-ink tabular-nums mt-1">
+                    {{ $memberActivityStats['trainings_attended'] }} kali
+                </p>
+                @if($memberActivityStats['training_reschedules'] > 0)
+                    <span class="inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded bg-status-warning-subtle text-status-warning border border-status-warning/30">
+                        Reschedule aktif: {{ $memberActivityStats['training_reschedules'] }}x
+                    </span>
+                @endif
+            </div>
+            <div class="swiss-panel p-5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted block">Total Wawancara</span>
+                <p class="font-mono text-2xl font-bold text-ink tabular-nums mt-1">
+                    {{ $memberActivityStats['interviews'] }} kali
+                </p>
+            </div>
+            <div class="swiss-panel p-5 {{ $memberActivityStats['training_rejections'] >= 3 ? 'border-t-2 border-t-status-danger' : '' }}">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted block">Penolakan Pelatihan</span>
+                <p class="font-mono text-2xl font-bold tabular-nums mt-1 {{ $memberActivityStats['training_rejections'] >= 3 ? 'text-status-danger' : 'text-ink' }}">
+                    {{ $memberActivityStats['training_rejections'] }} kali
+                </p>
+                @if($memberActivityStats['training_rejections'] >= 3)
+                    <span class="inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded bg-status-danger-subtle text-status-danger border border-status-danger/35">
+                        Sudah >= 3x Penolakan
+                    </span>
+                @endif
+            </div>
+            <div class="swiss-panel p-5 {{ $memberActivityStats['placement_rejections'] >= 3 ? 'border-t-2 border-t-status-danger' : '' }}">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted block">Penolakan Penempatan Kerja</span>
+                <p class="font-mono text-2xl font-bold tabular-nums mt-1 {{ $memberActivityStats['placement_rejections'] >= 3 ? 'text-status-danger' : 'text-ink' }}">
+                    {{ $memberActivityStats['placement_rejections'] }} kali
+                </p>
+                @if($memberActivityStats['placement_rejections'] >= 3)
+                    <span class="inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded bg-status-danger-subtle text-status-danger border border-status-danger/35">
+                        Sudah >= 3x Penolakan
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -107,6 +173,7 @@
                         <option value="proses" {{ ($member->latestPlacement?->status ?? '') == 'proses' ? 'selected' : '' }}>Masih Proses</option>
                         <option value="ditempatkan" {{ ($member->latestPlacement?->status ?? '') == 'ditempatkan' ? 'selected' : '' }}>Resmi Ditempatkan</option>
                         <option value="selesai" {{ ($member->latestPlacement?->status ?? '') == 'selesai' ? 'selected' : '' }}>Kontrak Selesai</option>
+                        <option value="ditolak" {{ ($member->latestPlacement?->status ?? '') == 'ditolak' ? 'selected' : '' }}>Ditolak Member</option>
                         <option value="batal" {{ ($member->latestPlacement?->status ?? '') == 'batal' ? 'selected' : '' }}>Batal</option>
                     </select>
                 </div>
@@ -116,6 +183,26 @@
                     </button>
                 </div>
             </form>
+
+            @if($member->placements->isNotEmpty())
+                <div class="mt-5 pt-4 border-t border-rule-subtle space-y-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted block">Riwayat Penawaran &amp; Penempatan Kerja ({{ $member->placements->count() }})</span>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        @foreach($member->placements->sortByDesc('id') as $pl)
+                            <div class="p-3.5 rounded-xl bg-surface-subtle/70 border border-rule text-xs space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-ink">{{ $pl->perusahaan }}</span>
+                                    <x-badge-status :status="$pl->status" />
+                                </div>
+                                <p class="text-ink-secondary">{{ $pl->posisi }}</p>
+                                @if($pl->rejection_reason)
+                                    <p class="text-[11px] text-status-danger italic">Alasan penolakan: "{{ $pl->rejection_reason }}"</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
 
         <!-- Tabs -->
@@ -159,9 +246,22 @@
                     Data Pribadi & Kontak
                 </h3>
                 <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div class="col-span-2 pb-2 border-b border-rule-subtle flex items-center justify-between gap-2">
+                        <span class="text-ink-muted">Code Reff Peserta</span>
+                        <span class="font-mono font-bold text-accent-text px-2.5 py-0.5 rounded bg-accent-subtle border border-accent/25">{{ $profile?->code_reff ?? '-' }}</span>
+                    </div>
                     <div>
                         <span class="text-ink-muted block mb-0.5">Tempat, Tgl Lahir</span>
                         <span class="font-medium text-ink">{{ $profile?->tempat_lahir ?? '-' }}, {{ $profile?->tanggal_lahir?->format('d M Y') ?? '-' }}</span>
+                    </div>
+                    <div>
+                        <span class="text-ink-muted block mb-0.5">Usia Saat Ini</span>
+                        <span class="font-mono font-semibold text-ink">{{ $profile?->age !== null ? $profile->age . ' tahun' : '-' }}</span>
+                    </div>
+                    <div>
+                        <span class="text-ink-muted block mb-0.5">Tanggal Daftar Akun</span>
+                        <span class="font-mono font-medium text-ink block">{{ $member->created_at?->format('d M Y') ?? '-' }}</span>
+                        <span class="font-mono text-[11px] text-ink-muted">{{ $member->created_at ? 'Lama: ' . $member->membership_duration_label : '' }}</span>
                     </div>
                     <div>
                         <span class="text-ink-muted block mb-0.5">Jenis Kelamin</span>
@@ -312,7 +412,18 @@
                                 </td>
                                 <td class="py-3 px-4"><x-badge-status :status="$att->status_kehadiran" /></td>
                                 <td class="py-3 px-4 font-mono font-semibold tabular-nums">{{ $att->nilai ? $att->nilai . '/100' : '-' }}</td>
-                                <td class="py-3 px-4 text-xs text-ink-secondary">{{ $att->catatan ?? '-' }}</td>
+                                <td class="py-3 px-4 text-xs text-ink-secondary space-y-1">
+                                    <span>{{ $att->catatan ?? '-' }}</span>
+                                    @if($att->status_kehadiran === 'reschedule')
+                                        <span class="block text-status-warning font-medium">
+                                            Pengajuan Reschedule{{ $att->reschedule_reason ? ': ' . $att->reschedule_reason : '' }} (menunggu dihubungi kembali oleh Trainer)
+                                        </span>
+                                    @elseif($att->status_kehadiran === 'ditolak' && $att->rejection_reason)
+                                        <span class="block text-status-danger font-medium">
+                                            Penolakan Pelatihan: {{ $att->rejection_reason }}
+                                        </span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="py-6 text-center text-ink-muted">Belum ada rekaman kehadiran pelatihan.</td></tr>
@@ -391,6 +502,32 @@
 
         <!-- TAB 5: HASIL PSIKOTEST (KHUSUS INSTRUKTUR) -->
         <div x-show="activeTab === 'psikotest'" style="display: none;" class="space-y-6">
+            <div class="swiss-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-headline text-sm font-bold text-ink">Export Hasil Psikotest Member Ini</h3>
+                    <p class="text-xs text-ink-muted mt-0.5">Pilih jenis hasil tes yang ingin diunduh untuk {{ $member->name }}.</p>
+                </div>
+                <form action="{{ route('trainer.export.psikotest') }}" method="POST" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    <input type="hidden" name="member_scope" value="single">
+                    <input type="hidden" name="member_id" value="{{ $member->id }}">
+                    <select name="test_type" aria-label="Pilih jenis psikotest untuk di-export" class="swiss-input py-2 px-3 text-xs w-auto min-w-[190px]">
+                        <option value="both">Matematika Dasar &amp; Kraepelin</option>
+                        <option value="matematika_dasar">Matematika Dasar Saja</option>
+                        <option value="kraepelin">Tes Kraepelin Saja</option>
+                    </select>
+                    <select name="format" aria-label="Format file export" class="swiss-input py-2 px-3 text-xs w-auto">
+                        <option value="xlsx">Excel (.xlsx)</option>
+                        <option value="pdf">PDF (.pdf)</option>
+                        <option value="csv">CSV (.csv)</option>
+                    </select>
+                    <button type="submit" class="min-h-[38px] px-4 py-2 swiss-btn-primary text-xs inline-flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                        <span>Unduh</span>
+                    </button>
+                </form>
+            </div>
+
             @forelse($member->psikotestAttempts as $attempt)
                 <div class="swiss-panel border-t-2 border-t-accent p-6 space-y-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-rule-subtle">
@@ -669,6 +806,60 @@
                     Member ini belum mengerjakan Psikotest.
                 </div>
             @endforelse
+        </div>
+
+        <!-- Delete Member Confirmation Modal -->
+        <div x-show="showDeleteModal"
+             style="display: none;"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="detail-delete-modal-title">
+            <div @click.outside="showDeleteModal = false"
+                 class="swiss-panel border-t-2 border-t-red-500 w-full max-w-lg p-6 sm:p-7 space-y-5">
+                <div class="flex items-start justify-between gap-4 pb-4 border-b border-rule-subtle">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-red-400 block">Konfirmasi Penghapusan Member</span>
+                        <h2 id="detail-delete-modal-title" class="font-headline text-xl font-bold text-ink mt-0.5">
+                            Hapus Akun Peserta?
+                        </h2>
+                    </div>
+                    <button type="button" @click="showDeleteModal = false" class="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup modal hapus">
+                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-lg border border-red-500/30 bg-red-500/10 text-xs space-y-1">
+                    <p class="font-semibold text-ink">{{ $member->name }}</p>
+                    <p class="font-mono text-ink-secondary">{{ $member->email }}</p>
+                    <p class="text-red-300 pt-1">
+                        Akun peserta beserta profil, absensi, dan berkas lamaran akan dihapus permanen. Data snapshot, waktu penghapusan, nama instruktur, dan alamat IP Anda akan otomatis disimpan di Riwayat Penghapusan Member.
+                    </p>
+                </div>
+
+                <form action="{{ route('trainer.members.destroy', $member->id) }}" method="POST" class="space-y-4">
+                    @csrf
+                    @method('DELETE')
+                    <div>
+                        <label for="detail_delete_alasan" class="block text-xs font-semibold text-ink mb-1.5">Alasan Penghapusan (Opsional)</label>
+                        <textarea id="detail_delete_alasan"
+                                  name="alasan"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Contoh: Mengundurkan diri sebelum penempatan atau duplikat akun..."
+                                  class="w-full swiss-input text-xs"></textarea>
+                    </div>
+                    <div class="pt-3 border-t border-rule-subtle flex items-center justify-end gap-3">
+                        <button type="button" @click="showDeleteModal = false" class="min-h-[42px] px-4 py-2 swiss-btn-secondary text-xs">
+                            Batal
+                        </button>
+                        <button type="submit" class="min-h-[42px] px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors">
+                            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">delete_forever</span>
+                            <span>Hapus Permanen</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </x-layouts.app>

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Training;
 use App\Models\TrainingAttendance;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ class JadwalPelatihanController extends Controller
 
         $query = Training::with(['trainer', 'modules', 'attendances' => function ($q) use ($user) {
             $q->where('member_id', $user->id);
-        }]);
+        }])->visibleToMember($user);
 
         if (in_array($filter, ['offline', 'online'])) {
             $query->where('tipe', $filter);
@@ -40,8 +42,8 @@ class JadwalPelatihanController extends Controller
         }
 
         $upcomingCount = $trainings->where('tanggal', '>=', Carbon::today())->count();
-        $offlineCount = Training::where('tipe', 'offline')->count();
-        $onlineCount = Training::where('tipe', 'online')->count();
+        $offlineCount = Training::visibleToMember($user)->where('tipe', 'offline')->count();
+        $onlineCount = Training::visibleToMember($user)->where('tipe', 'online')->count();
 
         return view('member.jadwal-pelatihan', compact(
             'trainings',
@@ -81,6 +83,10 @@ class JadwalPelatihanController extends Controller
             ->where('member_id', $user->id)
             ->first();
 
+        if ($training->is_invite_only && ! $existing) {
+            abort(403, 'Anda tidak termasuk peserta yang diundang pada sesi pelatihan ini.');
+        }
+
         if ($existing && $existing->status_kehadiran === 'hadir') {
             return back()->with('info', 'Kehadiran Anda pada sesi ' . $training->display_code . ' (' . $training->judul . ') sudah tercatat sebelumnya.');
         }
@@ -114,5 +120,99 @@ class JadwalPelatihanController extends Controller
         });
 
         return back()->with('success', 'Absensi sesi ' . $training->display_code . ' (' . $training->judul . ') berhasil dicatat sebagai Hadir!');
+    }
+
+    public function requestReschedule(Request $request, Training $training): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $existing = TrainingAttendance::where('training_id', $training->id)
+            ->where('member_id', $user->id)
+            ->first();
+
+        if ($training->is_invite_only && ! $existing) {
+            abort(403, 'Anda tidak termasuk peserta yang diundang pada sesi pelatihan ini.');
+        }
+
+        if ($existing && $existing->status_kehadiran === 'hadir') {
+            return back()->with('info', 'Anda sudah tercatat Hadir pada sesi ini sehingga tidak dapat mengajukan reschedule.');
+        }
+
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'max:500'],
+        ], [
+            'alasan.required' => 'Alasan pengajuan reschedule wajib diisi.',
+        ]);
+
+        TrainingAttendance::updateOrCreate(
+            [
+                'training_id' => $training->id,
+                'member_id' => $user->id,
+            ],
+            [
+                'status_kehadiran' => 'reschedule',
+                'reschedule_reason' => trim($validated['alasan']),
+                'reschedule_requested_at' => now(),
+            ]
+        );
+
+        $trainers = User::where('role', 'trainer')->get();
+        foreach ($trainers as $trainer) {
+            Notification::create([
+                'user_id' => $trainer->id,
+                'judul' => 'Pengajuan Reschedule Pelatihan: ' . $user->name,
+                'pesan' => $user->name . ' mengajukan reschedule untuk kelas ' . $training->display_code . ' (' . $training->judul . '). Jadwal belum ditentukan dan menunggu dihubungi kembali oleh Trainer. Alasan: ' . trim($validated['alasan']),
+                'is_read' => false,
+            ]);
+        }
+
+        return back()->with('success', 'Pengajuan reschedule untuk sesi ' . $training->display_code . ' berhasil dikirim. Jadwal tidak langsung ditentukan, nanti Anda akan dihubungi kembali oleh Trainer.');
+    }
+
+    public function reject(Request $request, Training $training): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $existing = TrainingAttendance::where('training_id', $training->id)
+            ->where('member_id', $user->id)
+            ->first();
+
+        if ($training->is_invite_only && ! $existing) {
+            abort(403, 'Anda tidak termasuk peserta yang diundang pada sesi pelatihan ini.');
+        }
+
+        if ($existing && $existing->status_kehadiran === 'hadir') {
+            return back()->with('info', 'Anda sudah tercatat Hadir pada sesi ini.');
+        }
+
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'max:500'],
+        ], [
+            'alasan.required' => 'Alasan penolakan pelatihan wajib diisi.',
+        ]);
+
+        TrainingAttendance::updateOrCreate(
+            [
+                'training_id' => $training->id,
+                'member_id' => $user->id,
+            ],
+            [
+                'status_kehadiran' => 'ditolak',
+                'rejection_reason' => trim($validated['alasan']),
+                'rejected_at' => now(),
+            ]
+        );
+
+        $trainers = User::where('role', 'trainer')->get();
+        foreach ($trainers as $trainer) {
+            Notification::create([
+                'user_id' => $trainer->id,
+                'judul' => 'Penolakan Pelatihan: ' . $user->name,
+                'pesan' => $user->name . ' menolak keikutsertaan kelas ' . $training->display_code . ' (' . $training->judul . '). Alasan: ' . trim($validated['alasan']),
+                'is_read' => false,
+            ]);
+        }
+
+        return back()->with('success', 'Konfirmasi penolakan pelatihan untuk sesi ' . $training->display_code . ' telah dicatat.');
     }
 }

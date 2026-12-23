@@ -28,6 +28,7 @@ class OnboardingController extends Controller
 
         $validated = $request->validate([
             // Bagian 1 - Kolom Wajib (*) sesuai formulir Calon Peserta Magang
+            'code_reff' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9\-_\/ ]+$/'],
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'email_aktif' => ['required', 'email', 'max:255'],
             'tempat_lahir' => ['required', 'string', 'max:100'],
@@ -73,6 +74,9 @@ class OnboardingController extends Controller
             'bukti_follow_ig_2' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
             'joined_wa_channel' => ['nullable', 'boolean'],
         ], [
+            'code_reff.required' => 'Code reff wajib diisi (silahkan minta code reff ke admin).',
+            'code_reff.max' => 'Code reff maksimal 60 karakter.',
+            'code_reff.regex' => 'Format code reff hanya boleh berisi huruf, angka, spasi, -, _, atau /.',
             'nama_lengkap.required' => 'Nama lengkap wajib diisi (huruf kapital).',
             'email_aktif.required' => 'Email aktif wajib diisi.',
             'email_aktif.email' => 'Format email aktif tidak valid.',
@@ -113,6 +117,7 @@ class OnboardingController extends Controller
 
         // Normalisasi kapital sesuai instruksi formulir
         foreach ([
+            'code_reff',
             'nama_lengkap',
             'alamat_ktp',
             'alamat_domisili',

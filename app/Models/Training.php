@@ -18,6 +18,7 @@ class Training extends Model
     protected $fillable = [
         'trainer_id',
         'session_code',
+        'is_invite_only',
         'judul',
         'materi',
         'tipe',
@@ -39,9 +40,18 @@ class Training extends Model
     ];
 
     protected $casts = [
+        'is_invite_only' => 'boolean',
         'tanggal' => 'date',
         'attendance_code_updated_at' => 'datetime',
     ];
+
+    public function scopeVisibleToMember($query, User $member)
+    {
+        return $query->where(function ($q) use ($member) {
+            $q->where('is_invite_only', false)
+                ->orWhereHas('attendances', fn ($att) => $att->where('member_id', $member->id));
+        });
+    }
 
     protected static function booted(): void
     {

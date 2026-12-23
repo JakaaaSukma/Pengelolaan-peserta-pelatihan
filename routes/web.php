@@ -8,8 +8,10 @@ use App\Http\Controllers\Member\JadwalPelatihanController;
 use App\Http\Controllers\Member\ModuleController as MemberModuleController;
 use App\Http\Controllers\Member\OnboardingController;
 use App\Http\Controllers\Member\PsikotestController as MemberPsikotestController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardController;
+use App\Http\Controllers\Trainer\ExportController as TrainerExportController;
 use App\Http\Controllers\Trainer\InterviewController as TrainerInterviewController;
 use App\Http\Controllers\Trainer\MemberController as TrainerMemberController;
 use App\Http\Controllers\Trainer\ModuleController as TrainerModuleController;
@@ -69,6 +71,12 @@ Route::middleware('auth')->get('/modul', function () {
         : redirect()->route('member.modules.index');
 })->name('modules');
 
+// Notification Read Actions (Member & Trainer)
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    Route::post('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('read');
+});
+
 // Member Routes
 Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->group(function () {
     // Onboarding (Form data pencari kerja)
@@ -91,6 +99,14 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
     Route::post('/jadwal-pelatihan/{training}/absen', [JadwalPelatihanController::class, 'checkIn'])
         ->middleware('throttle:20,1')
         ->name('jadwal-pelatihan.absen');
+    Route::post('/jadwal-pelatihan/{training}/reschedule', [JadwalPelatihanController::class, 'requestReschedule'])
+        ->name('jadwal-pelatihan.reschedule');
+    Route::post('/jadwal-pelatihan/{training}/tolak', [JadwalPelatihanController::class, 'reject'])
+        ->name('jadwal-pelatihan.reject');
+
+    // Penolakan Penawaran Penempatan Kerja
+    Route::post('/penempatan/{placement}/tolak', [MemberDashboardController::class, 'rejectPlacement'])
+        ->name('placement.reject');
 
     // Jadwal Interview & Konfirmasi Kehadiran
     Route::get('/jadwal-interview', [JadwalInterviewController::class, 'index'])->name('jadwal-interview');
@@ -139,12 +155,20 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
 
     // Daftar & Detail Member
     Route::get('/members', [TrainerMemberController::class, 'index'])->name('members.index');
+    Route::get('/members/riwayat-hapus', [TrainerMemberController::class, 'deletionHistory'])->name('members.deletion-history');
+    Route::post('/members/bulk-stage', [TrainerMemberController::class, 'bulkUpdateStage'])->name('members.bulk-stage');
+    Route::post('/members/bulk-placement', [TrainerMemberController::class, 'bulkUpdatePlacement'])->name('members.bulk-placement');
     Route::get('/members/{member}', [TrainerMemberController::class, 'show'])->name('members.show');
+    Route::delete('/members/{member}', [TrainerMemberController::class, 'destroy'])->name('members.destroy');
     Route::get('/members/{member}/berkas-lamaran', [TrainerMemberController::class, 'viewBerkasLamaran'])->name('members.berkas-lamaran');
     Route::post('/members/{member}/stage', [TrainerMemberController::class, 'updateStage'])->name('members.update-stage');
     Route::post('/members/{member}/note', [TrainerMemberController::class, 'addNote'])->name('members.add-note');
     Route::post('/members/{member}/placement', [TrainerMemberController::class, 'updatePlacement'])->name('members.update-placement');
     Route::delete('/members/{member}/psikotest/{attempt}', [TrainerMemberController::class, 'resetPsikotest'])->name('members.psikotest.reset');
+
+    // Export Data Member & Hasil Psikotest (Excel / CSV)
+    Route::post('/export/members', [TrainerExportController::class, 'exportMembers'])->name('export.members');
+    Route::post('/export/psikotest', [TrainerExportController::class, 'exportPsikotest'])->name('export.psikotest');
 
     // Token Pendaftaran Terenkripsi
     Route::get('/token-pendaftaran', [TrainerRegistrationTokenController::class, 'index'])->name('registration-token.index');

@@ -4,13 +4,23 @@
             showMapModal: false,
             modalLocation: '',
             modalTitle: '',
+            showActionModal: false,
+            actionType: 'reschedule',
+            actionTrainingId: null,
+            actionTrainingLabel: '',
             openMap(title, loc) {
                 this.modalTitle = title;
                 this.modalLocation = loc;
                 this.showMapModal = true;
+            },
+            openTrainingAction(trainingId, type, label) {
+                this.actionTrainingId = trainingId;
+                this.actionType = type;
+                this.actionTrainingLabel = label;
+                this.showActionModal = true;
             }
          }"
-         @keydown.escape.window="showMapModal = false">
+         @keydown.escape.window="showMapModal = false; showActionModal = false">
 
         <div class="pb-6 border-b border-rule-subtle flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
@@ -166,6 +176,56 @@
                                     <p class="text-[11px] text-status-danger font-medium">{{ $errors->first('attendance_code') }}</p>
                                 @endif
                             </form>
+
+                            @if($myAttendance && $myAttendance->status_kehadiran === 'reschedule')
+                                <div class="mt-3 p-3.5 rounded-xl bg-status-warning-subtle/80 border border-status-warning/35 text-xs space-y-1">
+                                    <div class="flex items-center gap-1.5 font-semibold text-status-warning">
+                                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule_send</span>
+                                        <span>Pengajuan Reschedule Terkirim</span>
+                                    </div>
+                                    <p class="text-ink-secondary">
+                                        Jadwal baru tidak langsung ditentukan. Nanti Anda akan dihubungi kembali oleh Trainer.
+                                    </p>
+                                    @if($myAttendance->reschedule_reason)
+                                        <p class="text-[11px] text-ink-muted italic">"{{ $myAttendance->reschedule_reason }}"</p>
+                                    @endif
+                                </div>
+                            @elseif($myAttendance && $myAttendance->status_kehadiran === 'ditolak')
+                                <div class="mt-3 p-3.5 rounded-xl bg-status-danger-subtle/80 border border-status-danger/35 text-xs space-y-1">
+                                    <div class="flex items-center gap-1.5 font-semibold text-status-danger">
+                                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
+                                        <span>Pelatihan Ditolak</span>
+                                    </div>
+                                    @if($myAttendance->rejection_reason)
+                                        <p class="text-[11px] text-ink-secondary italic">"{{ $myAttendance->rejection_reason }}"</p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <button type="button"
+                                        @click='openTrainingAction({{ $t->id }}, "reschedule", @json($t->display_code . " - " . $t->judul))'
+                                        data-testid="btn-reschedule-training-{{ $t->id }}"
+                                        class="min-h-[38px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors {{
+                                            ($myAttendance?->status_kehadiran === 'reschedule')
+                                                ? 'bg-status-warning text-white border-status-warning'
+                                                : 'bg-surface-elevated border-rule text-status-warning hover:bg-status-warning-subtle hover:border-status-warning'
+                                        }}">
+                                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule_send</span>
+                                    <span>Ajukan Reschedule</span>
+                                </button>
+                                <button type="button"
+                                        @click='openTrainingAction({{ $t->id }}, "reject", @json($t->display_code . " - " . $t->judul))'
+                                        data-testid="btn-reject-training-{{ $t->id }}"
+                                        class="min-h-[38px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors {{
+                                            ($myAttendance?->status_kehadiran === 'ditolak')
+                                                ? 'bg-status-danger text-white border-status-danger'
+                                                : 'bg-surface-elevated border-rule text-status-danger hover:bg-status-danger-subtle hover:border-status-danger'
+                                        }}">
+                                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cancel</span>
+                                    <span>Tolak Pelatihan</span>
+                                </button>
+                            </div>
                         @endif
                     </div>
 
@@ -253,6 +313,75 @@
                         </a>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Modal Pengajuan Reschedule / Tolak Pelatihan -->
+        <div x-show="showActionModal"
+             style="display: none;"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="training-action-modal-title">
+            <div @click.outside="showActionModal = false" class="w-full max-w-md swiss-modal p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-rule-subtle">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-accent-text block"
+                              x-text="actionType === 'reschedule' ? 'Penjadwalan Ulang Kelas' : 'Konfirmasi Penolakan'"></span>
+                        <h3 id="training-action-modal-title"
+                            class="font-headline text-lg font-bold text-ink mt-0.5"
+                            x-text="actionType === 'reschedule' ? 'Ajukan Reschedule Pelatihan' : 'Tolak Pelatihan'"></h3>
+                    </div>
+                    <button type="button" @click="showActionModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                    </button>
+                </div>
+
+                <div class="p-3 rounded-xl bg-surface-subtle border border-rule text-xs space-y-1">
+                    <span class="text-ink-muted block">Kelas Pelatihan</span>
+                    <p class="font-semibold text-ink" x-text="actionTrainingLabel"></p>
+                </div>
+
+                <template x-if="actionType === 'reschedule'">
+                    <div class="p-3 rounded-xl bg-status-warning-subtle/80 border border-status-warning/35 text-xs text-ink-secondary leading-relaxed">
+                        Jadwal pengganti tidak langsung ditentukan saat pengajuan ini. Setelah dikirim, Anda akan dihubungi kembali oleh Trainer untuk konfirmasi jadwal berikutnya.
+                    </div>
+                </template>
+
+                <template x-if="actionType === 'reject'">
+                    <div class="p-3 rounded-xl bg-status-danger-subtle/80 border border-status-danger/35 text-xs text-ink-secondary leading-relaxed">
+                        Penolakan kelas pelatihan akan tercatat pada rekap riwayat aktivitas Anda di akun Trainer.
+                    </div>
+                </template>
+
+                <form :action="actionType === 'reschedule' ? `/member/jadwal-pelatihan/${actionTrainingId}/reschedule` : `/member/jadwal-pelatihan/${actionTrainingId}/tolak`"
+                      method="POST"
+                      class="space-y-4">
+                    @csrf
+                    <div>
+                        <label for="training_action_alasan" class="block text-xs font-semibold text-ink-secondary mb-1.5">
+                            <span x-text="actionType === 'reschedule' ? 'Alasan Pengajuan Reschedule *' : 'Alasan Penolakan Pelatihan *'"></span>
+                        </label>
+                        <textarea id="training_action_alasan"
+                                  name="alasan"
+                                  rows="4"
+                                  required
+                                  maxlength="500"
+                                  placeholder="Jelaskan alasan Anda secara singkat dan jelas..."
+                                  class="w-full swiss-input text-xs"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2 border-t border-rule-subtle">
+                        <button type="button" @click="showActionModal = false" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                data-testid="submit-training-action"
+                                class="min-h-[40px] px-5 py-2 text-xs font-semibold rounded-lg text-white transition-colors"
+                                :class="actionType === 'reschedule' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-red-600 hover:bg-red-700'">
+                            <span x-text="actionType === 'reschedule' ? 'Kirim Pengajuan Reschedule' : 'Konfirmasi Tolak Pelatihan'"></span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

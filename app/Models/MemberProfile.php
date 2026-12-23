@@ -14,6 +14,7 @@ class MemberProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'code_reff',
         'email_aktif',
         'nik',
         'no_kk',
@@ -167,6 +168,11 @@ class MemberProfile extends Model
     {
         $stages = self::stageList();
         return $stages[$this->tahap_saat_ini]['percentage'] ?? 16;
+    }
+
+    public function getAgeAttribute(): ?int
+    {
+        return $this->tanggal_lahir ? $this->tanggal_lahir->age : null;
     }
 
     public function getStageDetailsAttribute(): array

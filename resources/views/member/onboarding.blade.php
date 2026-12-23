@@ -108,6 +108,18 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label for="code_reff" class="block text-xs font-semibold text-ink mb-1">
+                                    CODE REFF <span class="text-status-danger">*</span>
+                                </label>
+                                <p class="text-[11px] font-medium text-accent-text mb-1.5">Silahkan minta code reff ke admin</p>
+                                <input type="text" name="code_reff" id="code_reff" required maxlength="60"
+                                       value="{{ old('code_reff', $profile?->code_reff) }}"
+                                       oninput="this.value = this.value.toUpperCase()"
+                                       placeholder="MASUKKAN CODE REFF DARI ADMIN"
+                                       class="w-full swiss-input font-mono uppercase">
+                            </div>
+
                             <div>
                                 <label for="nama_lengkap" class="block text-xs font-semibold text-ink mb-1">
                                     NAMA LENGKAP <span class="text-status-danger">*</span>

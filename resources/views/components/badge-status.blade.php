@@ -7,7 +7,7 @@
             'class' => 'bg-status-success-subtle text-status-success border-status-success/30',
             'dot' => 'bg-status-success'
         ],
-        'tidak_hadir', 'tidak_lolos', 'alpa', 'batal' => [
+        'tidak_hadir', 'tidak_lolos', 'alpa', 'batal', 'ditolak' => [
             'label' => ucwords(str_replace('_', ' ', $status)),
             'class' => 'bg-status-danger-subtle text-status-danger border-status-danger/30',
             'dot' => 'bg-status-danger'

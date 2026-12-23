@@ -4,7 +4,15 @@
             showPassword: false,
             showConfirm: false,
             name: '{{ old('name') }}',
-            email: '{{ old('email') }}'
+            email: '{{ old('email') }}',
+            codeReff: '{{ old('code_reff') }}',
+            clickedTeguh: false,
+            clickedGyokai: false,
+            checkedTeguh: false,
+            checkedGyokai: false,
+            get igGateReady() {
+                return this.clickedTeguh && this.clickedGyokai && this.checkedTeguh && this.checkedGyokai;
+            }
          }">
 
         <!-- Left Editorial Stage -->
@@ -173,8 +181,84 @@
                             </p>
                         </div>
 
+                        <!-- Permintaan Follow Instagram Official (UX Gate) -->
+                        <div class="p-4 rounded-xl bg-surface-subtle/80 border border-rule space-y-3" data-testid="token-ig-follow-box">
+                            <div class="space-y-0.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-accent-text block">
+                                    Wajib Follow Akun Resmi
+                                </span>
+                                <p class="text-xs text-ink-secondary leading-relaxed">
+                                    Klik tombol <strong class="text-ink">Follow IG</strong> pada kedua akun Instagram resmi di bawah ini terlebih dahulu, lalu centang konfirmasi untuk mengaktifkan tombol verifikasi:
+                                </p>
+                            </div>
+
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-elevated border transition-colors"
+                                     :class="clickedTeguh && checkedTeguh ? 'border-status-success/40' : 'border-rule-subtle'">
+                                    <label class="flex items-center gap-2 text-ink font-medium min-w-0"
+                                           :class="clickedTeguh ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'">
+                                        <input type="checkbox"
+                                               name="follow_ig_teguh"
+                                               value="1"
+                                               required
+                                               x-model="checkedTeguh"
+                                               :disabled="!clickedTeguh"
+                                               class="w-4 h-4 rounded border-rule text-accent focus:ring-accent shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span class="min-w-0">
+                                            <span class="block truncate">@teguhimam.official</span>
+                                            <span class="block text-[10px] font-normal"
+                                                  :class="clickedTeguh ? 'text-status-success' : 'text-ink-muted'"
+                                                  x-text="clickedTeguh ? 'Tautan dibuka · Silakan centang' : 'Klik Follow IG dulu'"></span>
+                                        </span>
+                                    </label>
+                                    <x-skiper40 variant="001"
+                                                href="https://www.instagram.com/teguhimam.official/"
+                                                :external="true"
+                                                x-on:click="clickedTeguh = true"
+                                                data-testid="ig-link-teguh"
+                                                class="font-semibold text-accent-text shrink-0">
+                                        <span x-text="clickedTeguh ? 'Buka Lagi' : 'Follow IG'">Follow IG</span>
+                                    </x-skiper40>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-elevated border transition-colors"
+                                     :class="clickedGyokai && checkedGyokai ? 'border-status-success/40' : 'border-rule-subtle'">
+                                    <label class="flex items-center gap-2 text-ink font-medium min-w-0"
+                                           :class="clickedGyokai ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'">
+                                        <input type="checkbox"
+                                               name="follow_ig_gyokai"
+                                               value="1"
+                                               required
+                                               x-model="checkedGyokai"
+                                               :disabled="!clickedGyokai"
+                                               class="w-4 h-4 rounded border-rule text-accent focus:ring-accent shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span class="min-w-0">
+                                            <span class="block truncate">@gyokaiindonesiakompeten</span>
+                                            <span class="block text-[10px] font-normal"
+                                                  :class="clickedGyokai ? 'text-status-success' : 'text-ink-muted'"
+                                                  x-text="clickedGyokai ? 'Tautan dibuka · Silakan centang' : 'Klik Follow IG dulu'"></span>
+                                        </span>
+                                    </label>
+                                    <x-skiper40 variant="001"
+                                                href="https://www.instagram.com/gyokaiindonesiakompeten/"
+                                                :external="true"
+                                                x-on:click="clickedGyokai = true"
+                                                data-testid="ig-link-gyokai"
+                                                class="font-semibold text-accent-text shrink-0">
+                                        <span x-text="clickedGyokai ? 'Buka Lagi' : 'Follow IG'">Follow IG</span>
+                                    </x-skiper40>
+                                </div>
+                            </div>
+
+                            <p x-show="!igGateReady" class="text-[11px] text-ink-muted leading-relaxed">
+                                Tombol verifikasi akan otomatis aktif setelah kedua tautan Instagram diklik dan konfirmasi dicentang.
+                            </p>
+                        </div>
+
                         <button type="submit"
-                                class="group w-full min-h-[44px] py-2.5 px-4 swiss-btn-primary text-sm flex items-center justify-center gap-2">
+                                data-testid="btn-verify-token"
+                                :disabled="!igGateReady"
+                                class="group w-full min-h-[44px] py-2.5 px-4 swiss-btn-primary text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
                             <span>{{ ! empty($pendingGoogle) ? 'Verifikasi Token & Lanjut Isi Identitas' : 'Verifikasi Token & Lanjutkan' }}</span>
                             <x-animated-icon name="arrow" />
@@ -257,6 +341,27 @@
                                        placeholder="{{ request('via') === 'gmail' ? 'namaanda@gmail.com' : 'nama@gmail.com / email aktif' }}"
                                        class="w-full pl-11 pr-4 py-2.5 swiss-input">
                             </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="code_reff" class="block text-xs font-semibold text-ink-secondary">
+                                Code Reff *
+                            </label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted text-[18px]" aria-hidden="true">confirmation_number</span>
+                                <input type="text"
+                                       name="code_reff"
+                                       id="code_reff"
+                                       x-model="codeReff"
+                                       required
+                                       maxlength="60"
+                                       oninput="this.value = this.value.toUpperCase()"
+                                       placeholder="Masukkan code reff"
+                                       class="w-full pl-11 pr-4 py-2.5 swiss-input font-mono uppercase">
+                            </div>
+                            <p class="text-[11px] font-medium text-accent-text">
+                                Silahkan minta code reff ke admin.
+                            </p>
                         </div>
 
                         <div class="space-y-1.5">

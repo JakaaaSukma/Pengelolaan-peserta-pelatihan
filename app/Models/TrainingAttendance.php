@@ -16,10 +16,16 @@ class TrainingAttendance extends Model
         'status_kehadiran',
         'nilai',
         'catatan',
+        'reschedule_reason',
+        'reschedule_requested_at',
+        'rejection_reason',
+        'rejected_at',
         'checked_in_at',
     ];
 
     protected $casts = [
+        'reschedule_requested_at' => 'datetime',
+        'rejected_at' => 'datetime',
         'checked_in_at' => 'datetime',
     ];
 

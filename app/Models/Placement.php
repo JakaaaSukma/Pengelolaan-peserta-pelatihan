@@ -16,10 +16,13 @@ class Placement extends Model
         'posisi',
         'tanggal_mulai',
         'status',
+        'rejection_reason',
+        'rejected_at',
     ];
 
     protected $casts = [
         'tanggal_mulai' => 'date',
+        'rejected_at' => 'datetime',
     ];
 
     public function member(): BelongsTo

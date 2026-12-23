@@ -302,12 +302,16 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'code_reff' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9\-_\/ ]+$/'],
             'password' => ['required', 'string', Password::min(8), 'confirmed'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email aktif wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar. Silakan masuk melalui halaman login.',
+            'code_reff.required' => 'Code reff wajib diisi (silahkan minta code reff ke admin).',
+            'code_reff.max' => 'Code reff maksimal 60 karakter.',
+            'code_reff.regex' => 'Format code reff hanya boleh berisi huruf, angka, spasi, -, _, atau /.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
@@ -324,6 +328,7 @@ class AuthController extends Controller
 
             MemberProfile::create([
                 'user_id' => $createdUser->id,
+                'code_reff' => mb_strtoupper(trim($validated['code_reff'])),
                 'email_aktif' => $createdUser->email,
                 'tahap_saat_ini' => 'pendaftaran',
                 'is_profile_complete' => false,

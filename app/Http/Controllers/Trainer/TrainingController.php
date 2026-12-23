@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Trainer;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TrainingScheduleNotificationMail;
 use App\Models\Notification;
 use App\Models\Training;
 use App\Models\TrainingAttendance;
 use App\Models\User;
+use App\Services\MemberDirectoryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class TrainingController extends Controller
 {
@@ -30,7 +34,13 @@ class TrainingController extends Controller
             $item->ensureAttendanceCode();
         }
 
-        return view('trainer.trainings.index', compact('trainings', 'search'));
+        $inviteMembers = User::where('role', 'member')
+            ->with('profile:id,user_id,code_reff,tahap_saat_ini,jurusan')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'created_at']);
+        $codeReffOptions = MemberDirectoryFilter::codeReffOptions();
+
+        return view('trainer.trainings.index', compact('trainings', 'search', 'inviteMembers', 'codeReffOptions'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -47,6 +57,9 @@ class TrainingController extends Controller
             'link_meeting' => ['nullable', 'url', 'max:255'],
             'platform' => ['nullable', 'string', 'max:100'],
             'attendance_code' => ['nullable', 'string', 'min:4', 'max:32', 'regex:/^[A-Za-z0-9\-_]+$/'],
+            'invite_scope' => ['nullable', 'in:selected,all'],
+            'member_ids' => ['required_if:invite_scope,selected', 'nullable', 'array', 'min:1'],
+            'member_ids.*' => ['integer'],
         ], [
             'session_code.min' => 'Tanda kelas/sesi minimal 3 karakter.',
             'session_code.max' => 'Tanda kelas/sesi maksimal 20 karakter.',
@@ -60,6 +73,8 @@ class TrainingController extends Controller
             'attendance_code.min' => 'Kode absensi minimal 4 karakter.',
             'attendance_code.max' => 'Kode absensi maksimal 32 karakter.',
             'attendance_code.regex' => 'Kode absensi hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
+            'member_ids.required_if' => 'Pilih minimal 1 peserta yang akan diundang pada sesi pelatihan ini.',
+            'member_ids.min' => 'Pilih minimal 1 peserta yang akan diundang pada sesi pelatihan ini.',
         ]);
 
         if (filled($validated['session_code'] ?? null)) {
@@ -75,7 +90,9 @@ class TrainingController extends Controller
         }
 
         $customCode = $validated['attendance_code'] ?? null;
-        unset($validated['attendance_code']);
+        $inviteScope = $validated['invite_scope'] ?? 'all';
+        $selectedIds = array_values(array_unique(array_map('intval', $validated['member_ids'] ?? [])));
+        unset($validated['attendance_code'], $validated['invite_scope'], $validated['member_ids']);
 
         if (filled($customCode) && Training::isCodeUsedByOtherSession($customCode)) {
             return back()
@@ -83,7 +100,28 @@ class TrainingController extends Controller
                 ->withInput();
         }
 
+        if ($inviteScope === 'selected') {
+            $members = User::where('role', 'member')
+                ->with('profile')
+                ->whereIn('id', $selectedIds)
+                ->get();
+
+            if ($members->isEmpty()) {
+                return back()
+                    ->withErrors(['member_ids' => 'Pilih minimal 1 peserta member yang valid untuk diundang.'])
+                    ->withInput();
+            }
+        } else {
+            $members = User::where('role', 'member')
+                ->with('profile')
+                ->whereHas('profile', function ($q) {
+                    $q->whereIn('tahap_saat_ini', ['pelatihan', 'evaluasi', 'interview', 'penempatan_kerja']);
+                })
+                ->get();
+        }
+
         $validated['trainer_id'] = Auth::id();
+        $validated['is_invite_only'] = ($inviteScope === 'selected');
         $training = Training::create($validated);
 
         if (filled($customCode)) {
@@ -91,13 +129,6 @@ class TrainingController extends Controller
         } else {
             $training->ensureAttendanceCode();
         }
-
-        // Auto enroll active members
-        $members = User::where('role', 'member')
-            ->whereHas('profile', function ($q) {
-                $q->whereIn('tahap_saat_ini', ['pelatihan', 'evaluasi', 'interview', 'penempatan_kerja']);
-            })
-            ->get();
 
         foreach ($members as $member) {
             TrainingAttendance::firstOrCreate([
@@ -115,8 +146,10 @@ class TrainingController extends Controller
             ]);
         }
 
+        $this->sendTrainingEmailNotifications($training, $members, false);
+
         return redirect()->route('trainer.trainings.index')
-            ->with('success', 'Jadwal pelatihan ' . $training->display_code . ' berhasil ditambahkan beserta kode absensi unik sesi ini.');
+            ->with('success', 'Jadwal pelatihan ' . $training->display_code . ' berhasil ditambahkan untuk ' . $members->count() . ' peserta terundang.');
     }
 
     public function show(Training $training): View
@@ -144,6 +177,36 @@ class TrainingController extends Controller
 
         $training->update($validated);
 
+        if ($training->wasChanged(['judul', 'materi', 'tipe', 'tanggal', 'jam_mulai', 'jam_selesai', 'lokasi', 'link_meeting', 'platform'])) {
+            $training->refresh();
+
+            if ($training->is_invite_only) {
+                $members = User::where('role', 'member')
+                    ->with('profile')
+                    ->whereHas('attendances', fn ($q) => $q->where('training_id', $training->id))
+                    ->get();
+            } else {
+                $members = User::where('role', 'member')
+                    ->with('profile')
+                    ->where(function ($query) use ($training) {
+                        $query->whereHas('attendances', fn ($q) => $q->where('training_id', $training->id))
+                            ->orWhereHas('profile', fn ($q) => $q->whereIn('tahap_saat_ini', ['pelatihan', 'evaluasi', 'interview', 'penempatan_kerja']));
+                    })
+                    ->get();
+            }
+
+            foreach ($members as $member) {
+                Notification::create([
+                    'user_id' => $member->id,
+                    'judul' => 'Pembaruan Jadwal (' . $training->display_code . ')',
+                    'pesan' => 'Jadwal pelatihan ' . $training->display_code . ': ' . $training->judul . ' diperbarui untuk tanggal ' . $training->tanggal->format('d M Y') . '.',
+                    'is_read' => false,
+                ]);
+            }
+
+            $this->sendTrainingEmailNotifications($training, $members, true);
+        }
+
         return redirect()->route('trainer.trainings.index')
             ->with('success', 'Data pelatihan berhasil diperbarui.');
     }
@@ -165,6 +228,8 @@ class TrainingController extends Controller
             'attendance_code.min' => 'Kode absensi minimal 4 karakter.',
             'attendance_code.max' => 'Kode absensi maksimal 32 karakter.',
             'attendance_code.regex' => 'Kode absensi hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
+            'member_ids.required_if' => 'Pilih minimal 1 peserta yang akan diundang pada sesi pelatihan ini.',
+            'member_ids.min' => 'Pilih minimal 1 peserta yang akan diundang pada sesi pelatihan ini.',
         ]);
 
         if (Training::isCodeUsedByOtherSession($validated['attendance_code'], $training->id)) {
@@ -189,7 +254,7 @@ class TrainingController extends Controller
     {
         $validated = $request->validate([
             'attendances' => ['required', 'array'],
-            'attendances.*.status_kehadiran' => ['required', 'in:belum_mulai,hadir,izin,sakit,alpa'],
+            'attendances.*.status_kehadiran' => ['required', 'in:belum_mulai,hadir,izin,sakit,alpa,reschedule,ditolak'],
             'attendances.*.nilai' => ['nullable', 'integer', 'min:0', 'max:100'],
             'attendances.*.catatan' => ['nullable', 'string', 'max:500'],
         ], [
@@ -205,14 +270,58 @@ class TrainingController extends Controller
 
             if ($attendance) {
                 $rawNilai = $data['nilai'] ?? null;
-                $attendance->update([
+                $payload = [
                     'status_kehadiran' => $data['status_kehadiran'],
                     'nilai' => ($rawNilai !== null && $rawNilai !== '') ? (int) $rawNilai : null,
                     'catatan' => $data['catatan'] ?? null,
-                ]);
+                ];
+                if ($data['status_kehadiran'] === 'ditolak' && ! $attendance->rejected_at) {
+                    $payload['rejected_at'] = now();
+                }
+                if ($data['status_kehadiran'] === 'reschedule' && ! $attendance->reschedule_requested_at) {
+                    $payload['reschedule_requested_at'] = now();
+                }
+                $attendance->update($payload);
             }
         }
 
         return back()->with('success', 'Absensi dan nilai peserta berhasil diperbarui.');
+    }
+
+    /**
+     * Gather deduplicated valid linked emails for a member (account email + active profile email).
+     *
+     * @return array<int, string>
+     */
+    private function resolveLinkedEmails(User $member): array
+    {
+        return collect([$member->email, $member->profile?->email_aktif])
+            ->filter(fn ($email) => filled($email) && filter_var($email, FILTER_VALIDATE_EMAIL))
+            ->map(fn ($email) => strtolower(trim((string) $email)))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Send training schedule email notifications to each participant's linked email(s).
+     */
+    private function sendTrainingEmailNotifications(Training $training, iterable $members, bool $isUpdate = false): void
+    {
+        foreach ($members as $member) {
+            $emails = $this->resolveLinkedEmails($member);
+            if (empty($emails)) {
+                continue;
+            }
+
+            try {
+                Mail::to($emails)->send(new TrainingScheduleNotificationMail($training, $member, $isUpdate));
+            } catch (TransportExceptionInterface $e) {
+                report($e);
+                break;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 }

@@ -199,6 +199,15 @@
                                                 @if($att->checked_in_at)
                                                     <span class="font-mono text-[10px] text-status-success block">Absen kode: {{ $att->checked_in_at->format('d M Y H:i') }}</span>
                                                 @endif
+                                                @if($att->status_kehadiran === 'reschedule')
+                                                    <span class="text-[11px] text-status-warning block mt-0.5">
+                                                        Reschedule diajukan{{ $att->reschedule_reason ? ': ' . $att->reschedule_reason : '' }} (menunggu dihubungi kembali)
+                                                    </span>
+                                                @elseif($att->status_kehadiran === 'ditolak' && $att->rejection_reason)
+                                                    <span class="text-[11px] text-status-danger block mt-0.5">
+                                                        Ditolak member: {{ $att->rejection_reason }}
+                                                    </span>
+                                                @endif
                                             </div>
                                         </div>
                                     </td>
@@ -211,6 +220,8 @@
                                             <option value="izin" {{ $att->status_kehadiran === 'izin' ? 'selected' : '' }}>Izin</option>
                                             <option value="sakit" {{ $att->status_kehadiran === 'sakit' ? 'selected' : '' }}>Sakit</option>
                                             <option value="alpa" {{ $att->status_kehadiran === 'alpa' ? 'selected' : '' }}>Alpa</option>
+                                            <option value="reschedule" {{ $att->status_kehadiran === 'reschedule' ? 'selected' : '' }}>Reschedule</option>
+                                            <option value="ditolak" {{ $att->status_kehadiran === 'ditolak' ? 'selected' : '' }}>Ditolak Member</option>
                                         </select>
                                     </td>
                                     <td class="py-3.5 px-4">

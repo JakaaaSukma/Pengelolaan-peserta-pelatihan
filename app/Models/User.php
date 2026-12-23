@@ -125,4 +125,38 @@ class User extends Authenticatable
         $hash = md5(strtolower(trim($this->email)));
         return "https://www.gravatar.com/avatar/{$hash}?d=identicon&s=120";
     }
+
+    public function getMembershipDurationLabelAttribute(): string
+    {
+        if (! $this->created_at) {
+            return '-';
+        }
+
+        $start = $this->created_at->copy()->startOfDay();
+        $today = now()->startOfDay();
+
+        if ($start->greaterThan($today)) {
+            return 'Hari ini (0 hari)';
+        }
+
+        $diff = $start->diff($today);
+
+        if ($diff->y > 0) {
+            return $diff->m > 0
+                ? "{$diff->y} tahun {$diff->m} bulan"
+                : "{$diff->y} tahun";
+        }
+
+        if ($diff->m > 0) {
+            return $diff->d > 0
+                ? "{$diff->m} bulan {$diff->d} hari"
+                : "{$diff->m} bulan";
+        }
+
+        if ($diff->d > 0) {
+            return "{$diff->d} hari";
+        }
+
+        return 'Hari ini (0 hari)';
+    }
 }
