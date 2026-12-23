@@ -96,9 +96,9 @@
 
 ## Keamanan & Kesiapan Publikasi
 
-1. **Kredensial Lingkungan Terisolasi:** Berkas konfigurasi sensitif `.env` dikecualikan melalui `.gitignore`; repositori hanya menyertakan templat kosong `.env.example`.
-2. **Enkripsi Token & Kode Absensi:** Token registrasi dan kode kehadiran sesi pelatihan disimpan terenkripsi menggunakan key aplikasi Laravel dan tidak pernah terekspos ke sisi klien peserta.
-3. **Validasi Server-Side Otoritatif:** Batas waktu psikotest (`expires_at`), penilaian Matematika Dasar/Kraepelin, pembatasan unggah berkas privat, hak akses peran (`role:member` / `role:trainer`), dan proteksi CSRF ditegakkan penuh pada sisi server.
+1. **Kredensial Lingkungan Terisolasi:** Berkas konfigurasi sensitif `.env` dikecualikan melalui `.gitignore`; repositori hanya menyertakan templat `.env.example` siap produksi (cookie sesi aman/terenkripsi, batas token Sanctum, CORS terikat domain aplikasi, `TRUSTED_PROXIES`).
+2. **Enkripsi Token, Kode Absensi & Autentikasi Keras:** Token registrasi dan kode kehadiran sesi disimpan terenkripsi (`Crypt` / AES-256) + hash HMAC, login dibatasi percobaan gagal (*rate limiting*), Google OAuth mewajibkan `email_verified`, perubahan email/sandi meminta kata sandi saat ini + memutus token aktif (`AuthenticateSession`), serta header keamanan HTTP (`CSP`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `HSTS` pada HTTPS) aktif secara global.
+3. **Validasi Server-Side & Penyimpanan Privat Terkontrol:** Batas waktu psikotest (`expires_at`), generasi matriks digit & norma Kraepelin dikunci di sisi server, berkas CV, bukti follow IG, berkas lamaran PDF 8-in-1, dan modul materi disimpan di disk privat (`local`) yang hanya disajikan lewat controller terautentikasi (`nosniff`), hak akses peran (`role:member` / `role:trainer`), serta proteksi CSRF ditegakkan penuh.
 4. **Privasi Hasil Psikotest:** Peserta hanya menerima halaman konfirmasi selesai; skor, rincian jawaban, dan grafik evaluasi hanya dapat diakses oleh Trainer.
 
 ---

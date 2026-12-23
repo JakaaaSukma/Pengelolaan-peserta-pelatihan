@@ -88,7 +88,7 @@
                                 </td>
                                 <td class="py-4 px-6 whitespace-nowrap text-right space-x-1">
                                     <button type="button"
-                                            @click="openResultModal({{ $inv->id }}, '{{ addslashes($inv->member->name) }}', '{{ addslashes($inv->perusahaan) }}', '{{ $inv->hasil }}', '{{ addslashes($inv->feedback ?? '') }}')"
+                                            @click="openResultModal({{ $inv->id }}, {{ \Illuminate\Support\Js::from($inv->member->name) }}, {{ \Illuminate\Support\Js::from($inv->perusahaan) }}, {{ \Illuminate\Support\Js::from($inv->hasil) }}, {{ \Illuminate\Support\Js::from($inv->feedback ?? '') }})"
                                             class="px-3.5 py-2 swiss-btn-secondary text-xs">
                                         Update Hasil
                                     </button>

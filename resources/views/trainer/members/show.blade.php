@@ -46,7 +46,7 @@
                 @endif
 
                 @if($profile?->cv_path)
-                    <a href="{{ asset('storage/' . $profile->cv_path) }}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs flex items-center gap-1.5">
+                    <a href="{{ route('trainer.members.cv', ['member' => $member->id, 'download' => 1]) }}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px] text-accent-text" aria-hidden="true">picture_as_pdf</span>
                         <span>Download CV</span>
                     </a>

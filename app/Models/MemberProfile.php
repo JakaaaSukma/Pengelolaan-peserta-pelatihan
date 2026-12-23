@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SafeFileService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -108,6 +109,35 @@ class MemberProfile extends Model
         return $download
             ? Storage::disk('local')->download($this->berkas_lamaran_path, $filename, $headers)
             : Storage::disk('local')->response($this->berkas_lamaran_path, $filename, $headers);
+    }
+
+    public function streamCv(bool $download = false): StreamedResponse
+    {
+        return SafeFileService::streamPrivateOrLegacyFile(
+            $this->cv_path,
+            'cv-peserta-' . ($this->user_id ?: 'member') . '.pdf',
+            'application/pdf',
+            $download
+        );
+    }
+
+    public function streamFollowProof(int $slot, bool $download = false): StreamedResponse
+    {
+        $path = $slot === 2 ? $this->bukti_follow_ig_2 : $this->bukti_follow_ig_1;
+        $ext = strtolower(pathinfo((string) $path, PATHINFO_EXTENSION) ?: 'png');
+        $mime = match ($ext) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            default => 'image/png',
+        };
+
+        return SafeFileService::streamPrivateOrLegacyFile(
+            $path,
+            'bukti-follow-ig-' . $slot . '.' . $ext,
+            $mime,
+            $download
+        );
     }
 
     public static function stageList(): array

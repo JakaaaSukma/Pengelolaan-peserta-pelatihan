@@ -44,35 +44,20 @@ class ModuleController extends Controller
     {
         $module = TrainingModule::findOrFail($id);
 
-        if (!Storage::disk('public')->exists($module->file_path)) {
-            abort(404, 'Berkas modul tidak ditemukan di penyimpanan server.');
-        }
-
-        $fullPath = Storage::disk('public')->path($module->file_path);
-        
-        $mimeType = match(strtolower($module->file_type)) {
-            'pdf' => 'application/pdf',
-            'ppt' => 'application/vnd.ms-powerpoint',
-            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            default => 'application/octet-stream',
-        };
-
-        return response()->file($fullPath, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . $module->file_name . '"',
-        ]);
+        return $module->streamFile(false);
     }
 
     public function download($id)
     {
         $module = TrainingModule::findOrFail($id);
-        $module->increment('downloads_count');
 
-        if (!Storage::disk('public')->exists($module->file_path)) {
+        if (! $module->hasStoredFile()) {
             return back()->with('error', 'Berkas modul tidak ditemukan di penyimpanan server.');
         }
 
-        return Storage::disk('public')->download($module->file_path, $module->file_name);
+        $module->increment('downloads_count');
+
+        return $module->streamFile(true);
     }
 }
 

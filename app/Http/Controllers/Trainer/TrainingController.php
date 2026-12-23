@@ -54,7 +54,7 @@ class TrainingController extends Controller
             'jam_mulai' => ['required'],
             'jam_selesai' => ['required'],
             'lokasi' => ['nullable', 'string', 'max:200'],
-            'link_meeting' => ['nullable', 'url', 'max:255'],
+            'link_meeting' => ['nullable', 'url:http,https', 'max:255'],
             'platform' => ['nullable', 'string', 'max:100'],
             'attendance_code' => ['nullable', 'string', 'min:4', 'max:32', 'regex:/^[A-Za-z0-9\-_]+$/'],
             'invite_scope' => ['nullable', 'in:selected,all'],
@@ -171,7 +171,7 @@ class TrainingController extends Controller
             'jam_mulai' => ['required'],
             'jam_selesai' => ['required'],
             'lokasi' => ['nullable', 'string', 'max:200'],
-            'link_meeting' => ['nullable', 'url', 'max:255'],
+            'link_meeting' => ['nullable', 'url:http,https', 'max:255'],
             'platform' => ['nullable', 'string', 'max:100'],
         ]);
 

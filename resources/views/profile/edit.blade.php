@@ -88,16 +88,20 @@
 
                     <div class="pt-4 border-t border-rule-subtle space-y-3">
                         <span class="text-xs font-semibold text-ink-muted block">
-                            Ubah Kata Sandi (Opsional, kosongkan jika tetap)
+                            Keamanan Akun (Kata sandi saat ini wajib diisi bila mengganti email atau kata sandi baru)
                         </span>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="current_password" class="block text-xs font-medium text-ink-secondary mb-1">Kata Sandi Saat Ini</label>
+                                <input type="password" name="current_password" id="current_password" autocomplete="current-password" placeholder="Diperlukan saat ganti email/sandi" class="w-full swiss-input">
+                            </div>
                             <div>
                                 <label for="password" class="block text-xs font-medium text-ink-secondary mb-1">Kata Sandi Baru</label>
-                                <input type="password" name="password" id="password" placeholder="Minimal 8 karakter" class="w-full swiss-input">
+                                <input type="password" name="password" id="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full swiss-input">
                             </div>
                             <div>
                                 <label for="password_confirmation" class="block text-xs font-medium text-ink-secondary mb-1">Ulangi Kata Sandi Baru</label>
-                                <input type="password" name="password_confirmation" id="password_confirmation" placeholder="Ulangi kata sandi baru" class="w-full swiss-input">
+                                <input type="password" name="password_confirmation" id="password_confirmation" autocomplete="new-password" placeholder="Ulangi kata sandi baru" class="w-full swiss-input">
                             </div>
                         </div>
                     </div>
@@ -181,7 +185,7 @@
                                 <input type="file" name="cv" id="cv" accept=".pdf" class="text-xs text-ink-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-rule file:text-xs file:font-semibold file:bg-surface-elevated file:text-ink hover:file:border-rule-strong">
                             </div>
                             @if($profile?->cv_path)
-                                <a href="{{ asset('storage/' . $profile->cv_path) }}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-3.5 py-2 swiss-btn-secondary text-xs flex items-center gap-1.5 shrink-0">
+                                <a href="{{ route('member.cv', ['download' => 1]) }}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-3.5 py-2 swiss-btn-secondary text-xs flex items-center gap-1.5 shrink-0">
                                     <span class="material-symbols-outlined text-[16px] text-accent-text" aria-hidden="true">picture_as_pdf</span>
                                     <span>Unduh CV Tersimpan</span>
                                 </a>

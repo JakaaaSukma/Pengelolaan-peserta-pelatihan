@@ -240,7 +240,7 @@
 
                         @if($t->isOffline())
                             <button type="button"
-                                    @click="openMap('{{ addslashes($t->judul) }}', '{{ addslashes($t->lokasi ?? 'Pusat Pelatihan Kerja Vokasi') }}')"
+                                    @click="openMap({{ \Illuminate\Support\Js::from($t->judul) }}, {{ \Illuminate\Support\Js::from($t->lokasi ?? 'Pusat Pelatihan Kerja Vokasi') }})"
                                     class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">map</span>
                                 <span>Lihat Peta</span>

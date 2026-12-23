@@ -175,6 +175,24 @@ class MemberController extends Controller
         return $member->profile->streamBerkasLamaran($request->boolean('download'));
     }
 
+    public function viewCv(Request $request, User $member): StreamedResponse
+    {
+        if (! $member->isMember() || ! $member->profile) {
+            abort(404, 'Data peserta tidak ditemukan.');
+        }
+
+        return $member->profile->streamCv($request->boolean('download'));
+    }
+
+    public function viewFollowProof(Request $request, User $member, int $slot): StreamedResponse
+    {
+        if (! $member->isMember() || ! $member->profile || ! in_array($slot, [1, 2], true)) {
+            abort(404, 'Data peserta tidak ditemukan.');
+        }
+
+        return $member->profile->streamFollowProof($slot, $request->boolean('download'));
+    }
+
     public function resetPsikotest(User $member, PsikotestAttempt $attempt): RedirectResponse
     {
         if (! $member->isMember() || $attempt->user_id !== $member->id) {
@@ -235,6 +253,10 @@ class MemberController extends Controller
 
     public function addNote(Request $request, User $member): RedirectResponse
     {
+        if (! $member->isMember()) {
+            abort(404);
+        }
+
         $validated = $request->validate([
             'catatan' => ['required', 'string', 'max:1000'],
         ], [

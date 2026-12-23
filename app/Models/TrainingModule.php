@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\SafeFileService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TrainingModule extends Model
 {
@@ -50,9 +52,32 @@ class TrainingModule extends Model
         return $bytes . ' B';
     }
 
-    public function getFileUrlAttribute(): string
+    public function resolvedMimeType(): string
     {
-        return asset('storage/' . $this->file_path);
+        return match (strtolower((string) $this->file_type)) {
+            'pdf' => 'application/pdf',
+            'ppt' => 'application/vnd.ms-powerpoint',
+            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            default => 'application/octet-stream',
+        };
+    }
+
+    public function hasStoredFile(): bool
+    {
+        return filled($this->file_path)
+            && (Storage::disk('local')->exists($this->file_path) || Storage::disk('public')->exists($this->file_path));
+    }
+
+    public function streamFile(bool $download = false): StreamedResponse
+    {
+        $fallbackExt = strtolower((string) ($this->file_type ?: 'pdf'));
+
+        return SafeFileService::streamPrivateOrLegacyFile(
+            $this->file_path,
+            $this->file_name ?: ('modul-' . $this->id . '.' . $fallbackExt),
+            $this->resolvedMimeType(),
+            $download
+        );
     }
 
     public function isPdf(): bool

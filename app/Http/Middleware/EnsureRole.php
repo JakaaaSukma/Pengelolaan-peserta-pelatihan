@@ -16,10 +16,18 @@ class EnsureRole
     public function handle(Request $request, Closure $next, string $role): Response
     {
         if (! $request->user()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
             return redirect()->route('login');
         }
 
         if ($request->user()->role !== $role) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Akses ditolak untuk peran Anda.'], 403);
+            }
+
             // Redirect to appropriate dashboard according to role
             if ($request->user()->role === 'trainer') {
                 return redirect()->route('trainer.dashboard')->with('error', 'Akses dialihkan ke dashboard Trainer.');

@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class InterviewController extends Controller
@@ -31,14 +32,14 @@ class InterviewController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'member_id' => ['required', 'exists:users,id'],
+            'member_id' => ['required', Rule::exists('users', 'id')->where('role', 'member')],
             'perusahaan' => ['required', 'string', 'max:150'],
             'posisi' => ['required', 'string', 'max:150'],
             'tanggal' => ['required', 'date'],
             'jam' => ['required'],
             'tipe' => ['required', 'in:offline,online'],
             'lokasi' => ['nullable', 'string', 'max:255'],
-            'link' => ['nullable', 'url', 'max:255'],
+            'link' => ['nullable', 'url:http,https', 'max:255'],
         ], [
             'member_id.required' => 'Pilih kandidat member.',
             'perusahaan.required' => 'Nama perusahaan wajib diisi.',
@@ -75,7 +76,7 @@ class InterviewController extends Controller
             'jam' => ['required'],
             'tipe' => ['required', 'in:offline,online'],
             'lokasi' => ['nullable', 'string', 'max:255'],
-            'link' => ['nullable', 'url', 'max:255'],
+            'link' => ['nullable', 'url:http,https', 'max:255'],
             'hasil' => ['required', 'in:belum_ada,lolos,tidak_lolos,menunggu_hasil'],
             'feedback' => ['nullable', 'string'],
         ]);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\MemberProfile;
+use App\Services\SafeFileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,11 @@ class OnboardingController extends Controller
     {
         $user = Auth::user()->load('profile');
 
+        if ($user->profile && $user->profile->is_profile_complete) {
+            return redirect()->route('member.dashboard')
+                ->with('info', 'Data profil calon peserta Anda sudah lengkap dan terverifikasi.');
+        }
+
         return view('member.onboarding', [
             'user' => $user,
             'profile' => $user->profile,
@@ -24,7 +30,12 @@ class OnboardingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $user = Auth::user();
+        $user = Auth::user()->load('profile');
+
+        if ($user->profile && $user->profile->is_profile_complete) {
+            return redirect()->route('member.dashboard')
+                ->with('info', 'Data profil calon peserta Anda sudah lengkap dan terkunci.');
+        }
 
         $validated = $request->validate([
             // Bagian 1 - Kolom Wajib (*) sesuai formulir Calon Peserta Magang
@@ -139,18 +150,19 @@ class OnboardingController extends Controller
 
         $profile = MemberProfile::firstOrNew(['user_id' => $user->id]);
 
-        if ($request->hasFile('bukti_follow_ig_1')) {
-            if ($profile->bukti_follow_ig_1) {
-                Storage::disk('public')->delete($profile->bukti_follow_ig_1);
-            }
-            $validated['bukti_follow_ig_1'] = $request->file('bukti_follow_ig_1')->store('follow_proofs', 'public');
-        }
+        foreach (['bukti_follow_ig_1', 'bukti_follow_ig_2'] as $proofField) {
+            if ($request->hasFile($proofField)) {
+                if ($profile->{$proofField}) {
+                    Storage::disk('local')->delete($profile->{$proofField});
+                    Storage::disk('public')->delete($profile->{$proofField});
+                }
 
-        if ($request->hasFile('bukti_follow_ig_2')) {
-            if ($profile->bukti_follow_ig_2) {
-                Storage::disk('public')->delete($profile->bukti_follow_ig_2);
+                $proofFile = $request->file($proofField);
+                $proofExt = strtolower($proofFile->guessExtension() ?: $proofFile->getClientOriginalExtension());
+                $validated[$proofField] = $proofExt === 'pdf'
+                    ? $proofFile->store('follow_proofs', 'local')
+                    : SafeFileService::storeReencodedImage($proofFile, 'follow_proofs', 'local');
             }
-            $validated['bukti_follow_ig_2'] = $request->file('bukti_follow_ig_2')->store('follow_proofs', 'public');
         }
 
         $validated['joined_wa_channel'] = $request->boolean('joined_wa_channel');

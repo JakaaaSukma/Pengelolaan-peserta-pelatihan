@@ -14,6 +14,19 @@ class TrustProxies extends Middleware
      */
     protected $proxies;
 
+    protected function proxies(): array|string|null
+    {
+        $raw = trim((string) env('TRUSTED_PROXIES', ''));
+        if ($raw === '') {
+            return null;
+        }
+        if ($raw === '*') {
+            return '*';
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+    }
+
     /**
      * The headers that should be used to detect proxies.
      *

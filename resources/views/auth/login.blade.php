@@ -3,16 +3,7 @@
          x-data="{
             showPassword: false,
             email: '{{ old('email') }}',
-            password: '',
-            fillDemo(r) {
-                if (r === 'member') {
-                    this.email = 'member@demo.com';
-                    this.password = 'password';
-                } else {
-                    this.email = 'trainer@demo.com';
-                    this.password = 'password';
-                }
-            }
+            password: ''
          }">
 
         <!-- Left Editorial Stage: Clear 6-Stage Training Context -->
@@ -95,7 +86,7 @@
                                 Kata Sandi
                             </label>
                             <button type="button"
-                                    @click="$store.toast.notify('Untuk akun demo, silakan gunakan tombol akses cepat di bawah.', 'info')"
+                                    @click="$store.toast.notify('Silakan hubungi Trainer atau Admin untuk bantuan pemulihan kata sandi.', 'info')"
                                     class="swiss-link text-xs font-medium text-accent-text">
                                 Lupa kata sandi?
                             </button>
@@ -151,26 +142,6 @@
                     <x-skiper40 variant="001" href="{{ route('register') }}" class="font-semibold text-accent-text">
                         Daftar Akun Peserta
                     </x-skiper40>
-                </div>
-
-                <div class="mt-5 pt-4 border-t border-rule-subtle">
-                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-3">
-                        Akses Cepat Demo
-                    </span>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button"
-                                @click="fillDemo('member')"
-                                class="min-h-[40px] px-3 py-2 swiss-btn-secondary text-xs flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-[16px] text-accent-text" aria-hidden="true">person</span>
-                            <span>Akun Member</span>
-                        </button>
-                        <button type="button"
-                                @click="fillDemo('trainer')"
-                                class="min-h-[40px] px-3 py-2 swiss-btn-secondary text-xs flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-[16px] text-ink" aria-hidden="true">badge</span>
-                            <span>Akun Trainer</span>
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>

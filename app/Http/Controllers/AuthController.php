@@ -159,14 +159,26 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        $loginKey = 'login:' . strtolower(trim($credentials['email'])) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($loginKey, 5)) {
+            $seconds = RateLimiter::availableIn($loginKey);
+
+            return back()->withErrors([
+                'email' => "Terlalu banyak percobaan login yang gagal. Silakan coba lagi dalam {$seconds} detik.",
+            ])->onlyInput('email');
+        }
+
         $remember = $request->boolean('remember');
 
         if (Auth::attempt($credentials, $remember)) {
+            RateLimiter::clear($loginKey);
             $request->session()->regenerate();
             $user = Auth::user();
 
             return $this->redirectAuthenticatedUser($user, 'Selamat datang kembali, ' . $user->name . '!');
         }
+
+        RateLimiter::hit($loginKey, 60);
 
         return back()->withErrors([
             'email' => 'Email atau kata sandi yang Anda masukkan salah.',
@@ -240,7 +252,7 @@ class AuthController extends Controller
             }
 
             $request->session()->forget([self::PENDING_GOOGLE_SESSION_KEY, self::TOKEN_SESSION_KEY]);
-            Auth::login($user, true);
+            Auth::login($user, false);
             $request->session()->regenerate();
 
             return $this->redirectAuthenticatedUser(
@@ -273,6 +285,10 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        if (Auth::check()) {
+            return $this->redirectAuthenticatedUser(Auth::user());
+        }
+
         $verifiedToken = $this->resolveVerifiedRegistrationToken($request);
 
         if (! $verifiedToken && $request->filled('registration_token')) {
@@ -422,6 +438,11 @@ class AuthController extends Controller
                 ->with('error', 'Tidak dapat mengambil alamat email dari akun Google Anda.');
         }
 
+        if (! filter_var($profileResponse->json('email_verified'), FILTER_VALIDATE_BOOLEAN)) {
+            return redirect()->route($oauthMode === 'register' ? 'register' : 'login')
+                ->with('error', 'Alamat email pada akun Google Anda belum terverifikasi. Silakan verifikasi email di Google terlebih dahulu.');
+        }
+
         $googleUser = $profileResponse->json();
         $email = strtolower(trim((string) $googleUser['email']));
         $googleId = (string) ($googleUser['sub'] ?? '');
@@ -454,6 +475,11 @@ class AuthController extends Controller
 
             $request->session()->forget([self::TOKEN_SESSION_KEY, self::PENDING_GOOGLE_SESSION_KEY]);
         } else {
+            if ($user->isTrainer() && blank($user->google_id)) {
+                return redirect()->route('login')
+                    ->with('error', 'Akun instruktur harus masuk menggunakan email dan kata sandi resmi.');
+            }
+
             $user->forceFill([
                 'google_id' => $user->google_id ?: ($googleId ?: null),
                 'google_avatar' => $googleUser['picture'] ?? $user->google_avatar,
@@ -472,7 +498,7 @@ class AuthController extends Controller
             }
         }
 
-        Auth::login($user, true);
+        Auth::login($user, false);
         $request->session()->regenerate();
 
         return $this->redirectAuthenticatedUser($user, 'Berhasil masuk dengan akun Google (' . $user->email . ').');

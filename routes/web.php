@@ -44,14 +44,20 @@ Route::get('/', function (Request $request) {
 });
 
 // Authentication & Registration
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register/verify-token', [AuthController::class, 'verifyRegistrationToken'])
-    ->middleware('throttle:12,1')
-    ->name('register.verify-token');
-Route::post('/register/reset-token', [AuthController::class, 'resetRegistrationToken'])->name('register.reset-token');
-Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:60,1')
+        ->name('login.post');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register/verify-token', [AuthController::class, 'verifyRegistrationToken'])
+        ->middleware('throttle:12,1')
+        ->name('register.verify-token');
+    Route::post('/register/reset-token', [AuthController::class, 'resetRegistrationToken'])->name('register.reset-token');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('register.post');
+});
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 Route::post('/auth/google/cancel', [AuthController::class, 'cancelPendingGoogle'])->name('auth.google.cancel');
@@ -135,9 +141,10 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
         Route::get('/simulasi/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'pauliFinished'])->name('pauli.finish');
     });
 
-    // Profil Akun Member & Berkas Pelamaran PDF
+    // Profil Akun Member, CV & Berkas Pelamaran PDF
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/cv', [ProfileController::class, 'viewCv'])->name('cv');
     Route::get('/berkas-lamaran', [ProfileController::class, 'viewBerkasLamaran'])->name('berkas-lamaran');
 });
 
@@ -161,6 +168,10 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
     Route::get('/members/{member}', [TrainerMemberController::class, 'show'])->name('members.show');
     Route::delete('/members/{member}', [TrainerMemberController::class, 'destroy'])->name('members.destroy');
     Route::get('/members/{member}/berkas-lamaran', [TrainerMemberController::class, 'viewBerkasLamaran'])->name('members.berkas-lamaran');
+    Route::get('/members/{member}/cv', [TrainerMemberController::class, 'viewCv'])->name('members.cv');
+    Route::get('/members/{member}/follow-proof/{slot}', [TrainerMemberController::class, 'viewFollowProof'])
+        ->whereIn('slot', ['1', '2'])
+        ->name('members.follow-proof');
     Route::post('/members/{member}/stage', [TrainerMemberController::class, 'updateStage'])->name('members.update-stage');
     Route::post('/members/{member}/note', [TrainerMemberController::class, 'addNote'])->name('members.add-note');
     Route::post('/members/{member}/placement', [TrainerMemberController::class, 'updatePlacement'])->name('members.update-placement');
@@ -176,13 +187,13 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
     Route::post('/token-pendaftaran/generate', [TrainerRegistrationTokenController::class, 'generate'])->name('registration-token.generate');
 
     // Kelola Pelatihan
-    Route::resource('trainings', TrainerTrainingController::class);
+    Route::resource('trainings', TrainerTrainingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::put('trainings/{training}/attendance-code', [TrainerTrainingController::class, 'updateAttendanceCode'])->name('trainings.update-attendance-code');
     Route::post('trainings/{training}/attendance-code/regenerate', [TrainerTrainingController::class, 'regenerateAttendanceCode'])->name('trainings.regenerate-attendance-code');
     Route::post('trainings/{training}/attendance', [TrainerTrainingController::class, 'updateAttendance'])->name('trainings.update-attendance');
 
     // Kelola Interview
-    Route::resource('interviews', TrainerInterviewController::class);
+    Route::resource('interviews', TrainerInterviewController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('interviews/{interview}/result', [TrainerInterviewController::class, 'updateResult'])->name('interviews.update-result');
 
     // Profil Akun Trainer

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MemberProfile;
+use App\Services\SafeFileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,9 +36,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
+        $wantsPasswordChange = $request->filled('password');
+        $wantsEmailChange = strtolower(trim((string) $request->input('email', $user->email))) !== strtolower(trim((string) $user->email));
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'current_password' => ($wantsPasswordChange || $wantsEmailChange)
+                ? ['required', 'current_password']
+                : ['nullable'],
             'password' => ['nullable', 'string', Password::default(), 'confirmed'],
             'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ];
@@ -59,7 +66,7 @@ class ProfileController extends Controller
                 'bidang_minat' => ['nullable', 'string', 'max:150'],
                 'lokasi_minat' => ['nullable', 'string', 'max:150'],
                 'ekspektasi_gaji' => ['nullable', 'string', 'max:100'],
-                'cv' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+                'cv' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:5120'],
                 'berkas_lamaran' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:15360'],
             ]);
         }
@@ -69,10 +76,13 @@ class ProfileController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi untuk mengubah email atau kata sandi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'foto.image' => 'File foto harus berupa gambar.',
             'foto.max' => 'Ukuran foto maksimal 2MB.',
             'cv.mimes' => 'File CV harus berupa dokumen PDF.',
+            'cv.mimetypes' => 'File CV harus berupa dokumen PDF yang valid.',
             'cv.max' => 'Ukuran CV maksimal 5MB.',
             'berkas_lamaran.file' => 'Berkas pelamaran harus berupa file yang valid.',
             'berkas_lamaran.mimes' => 'Berkas pelamaran wajib berformat 1 file PDF (.pdf).',
@@ -84,8 +94,9 @@ class ProfileController extends Controller
         $user->name = $validated['name'];
         $user->email = $validated['email'];
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
+            $user->remember_token = null;
         }
 
         // Store uploaded avatar for both Trainer and Member
@@ -94,10 +105,15 @@ class ProfileController extends Controller
             if ($user->avatar) {
                 Storage::disk('public')->delete($user->avatar);
             }
-            $uploadedAvatarPath = $request->file('foto')->store('avatars', 'public');
+            $uploadedAvatarPath = SafeFileService::storeReencodedImage($request->file('foto'), 'avatars', 'public');
             $user->avatar = $uploadedAvatarPath;
         }
         $user->save();
+
+        if (! empty($validated['password'])) {
+            $user->tokens()->delete();
+            $request->session()->regenerate();
+        }
 
         // Update Member Profile if member
         if ($user->isMember()) {
@@ -112,9 +128,10 @@ class ProfileController extends Controller
 
             if ($request->hasFile('cv')) {
                 if ($profile->cv_path) {
+                    Storage::disk('local')->delete($profile->cv_path);
                     Storage::disk('public')->delete($profile->cv_path);
                 }
-                $profile->cv_path = $request->file('cv')->store('cv_files', 'public');
+                $profile->cv_path = $request->file('cv')->store('cv_files', 'local');
             }
 
             if ($request->hasFile('berkas_lamaran')) {
@@ -164,6 +181,16 @@ class ProfileController extends Controller
         }
 
         return $profile->streamBerkasLamaran($request->boolean('download'));
+    }
+
+    public function viewCv(Request $request): StreamedResponse
+    {
+        $profile = Auth::user()->profile()->first();
+        if (! $profile || ! $profile->cv_path) {
+            abort(404, 'CV belum diunggah.');
+        }
+
+        return $profile->streamCv($request->boolean('download'));
     }
 }
 

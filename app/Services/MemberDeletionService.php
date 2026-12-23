@@ -85,6 +85,9 @@ class MemberDeletionService
 
         $localPaths = array_filter([
             $profile?->berkas_lamaran_path,
+            $profile?->cv_path,
+            $profile?->bukti_follow_ig_1,
+            $profile?->bukti_follow_ig_2,
         ], fn ($p) => filled($p));
 
         $publicPaths = array_filter([

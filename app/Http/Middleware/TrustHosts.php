@@ -13,6 +13,14 @@ class TrustHosts extends Middleware
      */
     public function hosts(): array
     {
+        if (! app()->isProduction()) {
+            return [
+                $this->allSubdomainsOfApplicationUrl(),
+                'localhost',
+                '127.0.0.1',
+            ];
+        }
+
         return [
             $this->allSubdomainsOfApplicationUrl(),
         ];

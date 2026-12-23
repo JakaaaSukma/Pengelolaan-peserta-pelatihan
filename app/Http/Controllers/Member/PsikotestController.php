@@ -128,7 +128,7 @@ class PsikotestController extends Controller
 
     public function question(PsikotestAttempt $attempt, int $no): View|RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'matematika_dasar');
         $attempt->syncExpirationIfNeeded();
 
         if ($attempt->status === 'submitted') {
@@ -170,7 +170,7 @@ class PsikotestController extends Controller
 
     public function saveAnswer(Request $request, PsikotestAttempt $attempt, int $no): RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'matematika_dasar');
         $attempt->syncExpirationIfNeeded();
 
         if ($attempt->status === 'submitted') {
@@ -233,7 +233,7 @@ class PsikotestController extends Controller
 
     public function review(PsikotestAttempt $attempt): View|RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'matematika_dasar');
         $attempt->syncExpirationIfNeeded();
 
         if ($attempt->status === 'submitted') {
@@ -258,7 +258,7 @@ class PsikotestController extends Controller
 
     public function finish(PsikotestAttempt $attempt): RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'matematika_dasar');
         $attempt->syncExpirationIfNeeded();
 
         if ($attempt->status === 'in_progress') {
@@ -271,7 +271,7 @@ class PsikotestController extends Controller
 
     public function finished(PsikotestAttempt $attempt): View|RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'matematika_dasar');
         $attempt->syncExpirationIfNeeded();
 
         if ($attempt->status === 'in_progress') {
@@ -283,10 +283,14 @@ class PsikotestController extends Controller
         ]);
     }
 
-    private function authorizeOwner(PsikotestAttempt $attempt): void
+    private function authorizeOwner(PsikotestAttempt $attempt, ?string $expectedType = null): void
     {
         if ($attempt->user_id !== Auth::id()) {
             abort(403, 'Anda tidak memiliki akses ke sesi psikotest ini.');
+        }
+
+        if ($expectedType !== null && $attempt->test_type !== $expectedType) {
+            abort(404);
         }
     }
 
@@ -374,21 +378,20 @@ class PsikotestController extends Controller
             ]);
         }
 
-        $totalLajur = max(2, min(60, (int) $request->input('total_lajur', 50)));
-        $durationSec = max(30, min(3600, (int) $request->input('durasi_total_detik', 750)));
-        $lajur = $request->input('lajur');
-        if (! is_array($lajur) || count($lajur) < 2) {
-            $lajur = [];
-            for ($c = 0; $c < $totalLajur; $c++) {
-                $digits = [];
-                for ($d = 0; $d < 35; $d++) {
-                    $digits[] = random_int(1, 9);
-                }
-                $lajur[] = ['angka' => $digits, 'jawaban' => []];
+        $totalLajur = 50;
+        $digitsPerLajur = 35;
+        $durationSec = 750;
+        $lajur = [];
+        for ($c = 0; $c < $totalLajur; $c++) {
+            $digits = [];
+            for ($d = 0; $d < $digitsPerLajur; $d++) {
+                $digits[] = random_int(1, 9);
             }
+            $lajur[] = ['angka' => $digits, 'jawaban' => []];
         }
 
-        $kode = $request->input('kode') ?? $this->resolveEducationKode(Auth::user()->profile);
+        $user = Auth::user()->load('profile');
+        $kode = $this->resolveEducationKode($user->profile);
         $now = now();
 
         $attempt = PsikotestAttempt::create([
@@ -416,13 +419,14 @@ class PsikotestController extends Controller
         return response()->json([
             'attempt_id' => $attempt->id,
             'resumed' => false,
+            'lajur' => $lajur,
             'started_at' => $attempt->started_at->toIso8601String(),
         ]);
     }
 
     public function pauliSync(Request $request, PsikotestAttempt $attempt): JsonResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'kraepelin');
 
         if ($attempt->status === 'submitted') {
             return response()->json([
@@ -433,10 +437,10 @@ class PsikotestController extends Controller
 
         $validated = $request->validate([
             'lajur' => ['required', 'array', 'min:2', 'max:60'],
-            'lajur.*.angka' => ['required', 'array', 'min:2'],
-            'lajur.*.jawaban' => ['present', 'array'],
-            'tab_switch_count' => ['nullable', 'integer', 'min:0'],
-            'tab_switches' => ['nullable', 'array'],
+            'lajur.*.jawaban' => ['present', 'array', 'max:60'],
+            'lajur.*.jawaban.*' => ['nullable', 'integer', 'min:0', 'max:9'],
+            'tab_switch_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'tab_switches' => ['nullable', 'array', 'max:50'],
         ]);
 
         // Allow tiny clock grace (5s) for final in-flight beacon when finishing
@@ -450,7 +454,8 @@ class PsikotestController extends Controller
         }
 
         $meta = $attempt->meta_json ?? [];
-        $meta['lajur'] = $validated['lajur'];
+        $serverLajur = is_array($meta['lajur'] ?? null) ? $meta['lajur'] : [];
+        $meta['lajur'] = $this->mergeServerKraepelinAnswers($serverLajur, $validated['lajur']);
         $meta['tab_switch_count'] = max((int) ($meta['tab_switch_count'] ?? 0), (int) ($validated['tab_switch_count'] ?? 0));
         if (! empty($validated['tab_switches'])) {
             $meta['tab_switches'] = array_slice($validated['tab_switches'], 0, 50);
@@ -466,7 +471,7 @@ class PsikotestController extends Controller
 
     public function pauliFinish(Request $request, PsikotestAttempt $attempt): JsonResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'kraepelin');
 
         if ($attempt->status === 'submitted') {
             return response()->json([
@@ -474,23 +479,32 @@ class PsikotestController extends Controller
             ]);
         }
 
+        if (now()->greaterThan($attempt->expires_at->copy()->addSeconds(5))) {
+            $this->finalizePauliAttempt($attempt);
+
+            return response()->json([
+                'status' => 'expired',
+                'redirect' => route('member.psikotest.pauli.finish', $attempt->id),
+            ], 409);
+        }
+
         $validated = $request->validate([
             'lajur' => ['required', 'array', 'min:2', 'max:60'],
-            'lajur.*.angka' => ['required', 'array', 'min:2'],
-            'lajur.*.jawaban' => ['present', 'array'],
-            'kode' => ['nullable', 'array'],
-            'tab_switch_count' => ['nullable', 'integer', 'min:0'],
-            'tab_switches' => ['nullable', 'array'],
-            'duration_seconds' => ['nullable', 'integer', 'min:1'],
+            'lajur.*.jawaban' => ['present', 'array', 'max:60'],
+            'lajur.*.jawaban.*' => ['nullable', 'integer', 'min:0', 'max:9'],
+            'tab_switch_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'tab_switches' => ['nullable', 'array', 'max:50'],
         ]);
+
+        $existingMeta = $attempt->meta_json ?? [];
+        $serverLajur = is_array($existingMeta['lajur'] ?? null) ? $existingMeta['lajur'] : [];
+        $mergedLajur = $this->mergeServerKraepelinAnswers($serverLajur, $validated['lajur']);
 
         $this->finalizePauliAttempt(
             $attempt,
-            $validated['lajur'],
-            $validated['kode'] ?? null,
+            $mergedLajur,
             (int) ($validated['tab_switch_count'] ?? 0),
-            $validated['tab_switches'] ?? [],
-            (int) ($validated['duration_seconds'] ?? $attempt->duration_seconds ?? 750)
+            $validated['tab_switches'] ?? []
         );
 
         return response()->json([
@@ -498,17 +512,48 @@ class PsikotestController extends Controller
         ]);
     }
 
+    /**
+     * Preserve server-generated column digits and strictly accept bounded 0-9 or null answers.
+     *
+     * @param  array<int, array<string, mixed>>  $serverLajur
+     * @param  array<int, array<string, mixed>>  $submittedLajur
+     * @return array<int, array<string, mixed>>
+     */
+    private function mergeServerKraepelinAnswers(array $serverLajur, array $submittedLajur): array
+    {
+        $merged = [];
+
+        foreach ($serverLajur as $colIdx => $serverCol) {
+            $angka = is_array($serverCol['angka'] ?? null) ? array_values($serverCol['angka']) : [];
+            $maxPairs = max(0, count($angka) - 1);
+            $submittedJawaban = $submittedLajur[$colIdx]['jawaban'] ?? [];
+
+            $cleanJawaban = [];
+            if (is_array($submittedJawaban)) {
+                foreach (array_slice(array_values($submittedJawaban), 0, $maxPairs) as $ans) {
+                    $cleanJawaban[] = ($ans === null || $ans === '') ? null : max(0, min(9, (int) $ans));
+                }
+            }
+
+            $merged[] = [
+                'angka' => $angka,
+                'jawaban' => $cleanJawaban,
+            ];
+        }
+
+        return $merged;
+    }
+
     private function finalizePauliAttempt(
         PsikotestAttempt $attempt,
         ?array $lajurOverride = null,
-        ?array $kodeOverride = null,
         ?int $tabSwitchOverride = null,
-        ?array $tabSwitchesOverride = null,
-        ?int $durationOverride = null
+        ?array $tabSwitchesOverride = null
     ): PsikotestAttempt {
         $existingMeta = $attempt->meta_json ?? [];
         $lajur = $lajurOverride ?? ($existingMeta['lajur'] ?? []);
-        $kode = $kodeOverride ?? ($existingMeta['kode'] ?? $this->resolveEducationKode($attempt->user?->profile));
+        $attempt->loadMissing('user.profile');
+        $kode = $existingMeta['kode'] ?? $this->resolveEducationKode($attempt->user?->profile);
         $tabCount = max((int) ($existingMeta['tab_switch_count'] ?? 0), (int) ($tabSwitchOverride ?? 0));
         $tabLog = ! empty($tabSwitchesOverride) ? $tabSwitchesOverride : ($existingMeta['tab_switches'] ?? []);
 
@@ -548,7 +593,7 @@ class PsikotestController extends Controller
             'wrong_count' => $salah,
             'unanswered_count' => $terlewat,
             'score_percentage' => $accuracy,
-            'duration_seconds' => $durationOverride ?? $attempt->duration_seconds ?? 750,
+            'duration_seconds' => (int) ($attempt->duration_seconds ?? 750),
             'submitted_at' => now(),
             'meta_json' => [
                 'mode' => $attempt->test_type,
@@ -564,7 +609,7 @@ class PsikotestController extends Controller
 
     public function pauliFinished(PsikotestAttempt $attempt): View|RedirectResponse
     {
-        $this->authorizeOwner($attempt);
+        $this->authorizeOwner($attempt, 'kraepelin');
 
         if ($attempt->status !== 'submitted') {
             return redirect()->route('member.psikotest.pauli.show', 'kraepelin');

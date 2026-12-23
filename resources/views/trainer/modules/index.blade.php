@@ -70,15 +70,15 @@
                                 <button type="button"
                                         @click="openViewer({
                                             id: {{ $modul->id }},
-                                            judul: '{{ addslashes($modul->judul) }}',
-                                            deskripsi: '{{ addslashes($modul->deskripsi ?? '') }}',
-                                            kategori: '{{ addslashes($modul->kategori) }}',
-                                            tipe: '{{ $modul->file_type }}',
+                                            judul: {{ \Illuminate\Support\Js::from($modul->judul) }},
+                                            deskripsi: {{ \Illuminate\Support\Js::from($modul->deskripsi ?? '') }},
+                                            kategori: {{ \Illuminate\Support\Js::from($modul->kategori) }},
+                                            tipe: {{ \Illuminate\Support\Js::from($modul->file_type) }},
                                             isPdf: {{ $modul->isPdf() ? 'true' : 'false' }},
-                                            size: '{{ $modul->formatted_file_size }}',
-                                            trainer: '{{ addslashes($modul->trainer->name) }}',
-                                            previewUrl: '{{ route('trainer.modules.preview', $modul->id) }}',
-                                            downloadUrl: '{{ route('trainer.modules.download', $modul->id) }}'
+                                            size: {{ \Illuminate\Support\Js::from($modul->formatted_file_size) }},
+                                            trainer: {{ \Illuminate\Support\Js::from($modul->trainer->name) }},
+                                            previewUrl: {{ \Illuminate\Support\Js::from(route('trainer.modules.preview', $modul->id)) }},
+                                            downloadUrl: {{ \Illuminate\Support\Js::from(route('trainer.modules.download', $modul->id)) }}
                                         })"
                                         class="px-3 py-1.5 swiss-btn-primary text-xs">
                                     Lihat
@@ -170,15 +170,15 @@
                         <button type="button"
                                 @click="openViewer({
                                     id: {{ $modul->id }},
-                                    judul: '{{ addslashes($modul->judul) }}',
-                                    deskripsi: '{{ addslashes($modul->deskripsi ?? '') }}',
-                                    kategori: '{{ addslashes($modul->kategori) }}',
-                                    tipe: '{{ $modul->file_type }}',
+                                    judul: {{ \Illuminate\Support\Js::from($modul->judul) }},
+                                    deskripsi: {{ \Illuminate\Support\Js::from($modul->deskripsi ?? '') }},
+                                    kategori: {{ \Illuminate\Support\Js::from($modul->kategori) }},
+                                    tipe: {{ \Illuminate\Support\Js::from($modul->file_type) }},
                                     isPdf: {{ $modul->isPdf() ? 'true' : 'false' }},
-                                    size: '{{ $modul->formatted_file_size }}',
-                                    trainer: '{{ addslashes($modul->trainer->name) }}',
-                                    previewUrl: '{{ route('trainer.modules.preview', $modul->id) }}',
-                                    downloadUrl: '{{ route('trainer.modules.download', $modul->id) }}'
+                                    size: {{ \Illuminate\Support\Js::from($modul->formatted_file_size) }},
+                                    trainer: {{ \Illuminate\Support\Js::from($modul->trainer->name) }},
+                                    previewUrl: {{ \Illuminate\Support\Js::from(route('trainer.modules.preview', $modul->id)) }},
+                                    downloadUrl: {{ \Illuminate\Support\Js::from(route('trainer.modules.download', $modul->id)) }}
                                 })"
                                 class="flex-1 min-h-[40px] py-2 px-3 swiss-btn-primary text-xs flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>

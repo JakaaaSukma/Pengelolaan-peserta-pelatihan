@@ -95,10 +95,10 @@ class SimpleXlsxExporter
         }
         $str = (string) $value;
         // Neutralize formula injection in CSV consumers while allowing negative numeric strings cleanly
-        if (preg_match('/^[=+@\t\r]/', $str) === 1) {
+        if (preg_match('/^[\s\x00-\x1F]*[=+@\t\r]/', $str) === 1) {
             return "'" . $str;
         }
-        if (str_starts_with($str, '-') && ! is_numeric($str)) {
+        if (preg_match('/^[\s\x00-\x1F]*-/', $str) === 1 && ! is_numeric(trim($str))) {
             return "'" . $str;
         }
 

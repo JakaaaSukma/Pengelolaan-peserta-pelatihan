@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Trainer;
 use App\Http\Controllers\Controller;
 use App\Models\Training;
 use App\Models\TrainingModule;
+use App\Services\SafeFileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,7 +51,7 @@ class ModuleController extends Controller
             'deskripsi' => 'nullable|string|max:1000',
             'kategori' => 'required|string|max:100',
             'training_id' => 'nullable|exists:trainings,id',
-            'modul_file' => 'required|file|mimes:pdf,ppt,pptx|max:25600', // max 25MB
+            'modul_file' => 'required|file|mimes:pdf,ppt,pptx|max:25600',
         ], [
             'judul.required' => 'Judul modul pelatihan wajib diisi.',
             'kategori.required' => 'Kategori materi wajib dipilih.',
@@ -60,12 +61,20 @@ class ModuleController extends Controller
         ]);
 
         $file = $request->file('modul_file');
-        $originalName = $file->getClientOriginalName();
-        $extension = strtolower($file->getClientOriginalExtension());
-        $fileSize = $file->getSize();
+        $guessedExt = strtolower((string) $file->guessExtension());
+        if (! in_array($guessedExt, ['pdf', 'ppt', 'pptx'], true)) {
+            $fallbackExt = strtolower((string) $file->getClientOriginalExtension());
+            $guessedExt = in_array($fallbackExt, ['pdf', 'ppt', 'pptx'], true) ? $fallbackExt : 'pdf';
+        }
 
-        $savedFileName = Str::slug($request->judul) . '-' . time() . '.' . $extension;
-        $path = $file->storeAs('training_modules', $savedFileName, 'public');
+        $safeDisplayName = SafeFileService::sanitizeFilename($file->getClientOriginalName(), 'modul.' . $guessedExt);
+        if (! str_ends_with(strtolower($safeDisplayName), '.' . $guessedExt)) {
+            $safeDisplayName .= '.' . $guessedExt;
+        }
+
+        $fileSize = $file->getSize();
+        $savedFileName = Str::slug($request->judul) . '-' . Str::random(10) . '.' . $guessedExt;
+        $path = $file->storeAs('training_modules', $savedFileName, 'local');
 
         TrainingModule::create([
             'trainer_id' => $request->user()->id,
@@ -74,8 +83,8 @@ class ModuleController extends Controller
             'deskripsi' => $request->deskripsi,
             'kategori' => $request->kategori,
             'file_path' => $path,
-            'file_name' => $originalName,
-            'file_type' => $extension,
+            'file_name' => $safeDisplayName,
+            'file_type' => $guessedExt,
             'file_size' => $fileSize,
             'downloads_count' => 0,
         ]);
@@ -87,30 +96,15 @@ class ModuleController extends Controller
     {
         $module = TrainingModule::findOrFail($id);
 
-        if (!Storage::disk('public')->exists($module->file_path)) {
-            abort(404, 'Berkas modul tidak ditemukan di penyimpanan server.');
-        }
-
-        $fullPath = Storage::disk('public')->path($module->file_path);
-        
-        $mimeType = match(strtolower($module->file_type)) {
-            'pdf' => 'application/pdf',
-            'ppt' => 'application/vnd.ms-powerpoint',
-            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            default => 'application/octet-stream',
-        };
-
-        return response()->file($fullPath, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . $module->file_name . '"',
-        ]);
+        return $module->streamFile(false);
     }
 
     public function destroy($id)
     {
         $module = TrainingModule::findOrFail($id);
 
-        if ($module->file_path && Storage::disk('public')->exists($module->file_path)) {
+        if ($module->file_path) {
+            Storage::disk('local')->delete($module->file_path);
             Storage::disk('public')->delete($module->file_path);
         }
 
@@ -122,13 +116,14 @@ class ModuleController extends Controller
     public function download($id)
     {
         $module = TrainingModule::findOrFail($id);
-        $module->increment('downloads_count');
 
-        if (!Storage::disk('public')->exists($module->file_path)) {
+        if (! $module->hasStoredFile()) {
             return back()->with('error', 'Berkas modul tidak ditemukan di penyimpanan server.');
         }
 
-        return Storage::disk('public')->download($module->file_path, $module->file_name);
+        $module->increment('downloads_count');
+
+        return $module->streamFile(true);
     }
 }
 
