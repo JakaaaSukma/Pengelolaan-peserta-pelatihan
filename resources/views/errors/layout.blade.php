@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $code ?? 'Error' }} | {{ config('app.name', 'Monitoring Pelatihan Kerja') }}</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background: #0c0d10; color: #f3f4f6; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
         .card { max-width: 480px; width: 100%; background: #14161b; border: 1px solid #262933; border-top: 3px solid #e11d48; border-radius: 16px; padding: 28px; box-sizing: border-box; }
