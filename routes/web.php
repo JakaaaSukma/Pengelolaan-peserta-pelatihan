@@ -139,6 +139,15 @@ Route::middleware(['auth', 'role:member'])->prefix('member')->name('member.')->g
         Route::post('/simulasi/attempt/{attempt}/sync', [MemberPsikotestController::class, 'pauliSync'])->name('pauli.sync');
         Route::post('/simulasi/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'pauliFinish'])->name('pauli.finish.post');
         Route::get('/simulasi/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'pauliFinished'])->name('pauli.finish');
+
+        // Tes Buta Warna (Ishihara)
+        Route::get('/buta-warna/contoh', [MemberPsikotestController::class, 'butaWarnaExample'])->name('buta-warna.example');
+        Route::post('/buta-warna/mulai', [MemberPsikotestController::class, 'butaWarnaStart'])->name('buta-warna.start');
+        Route::get('/buta-warna/attempt/{attempt}/soal/{no}', [MemberPsikotestController::class, 'butaWarnaQuestion'])->name('buta-warna.question');
+        Route::post('/buta-warna/attempt/{attempt}/soal/{no}', [MemberPsikotestController::class, 'butaWarnaSaveAnswer'])->name('buta-warna.save-answer');
+        Route::get('/buta-warna/attempt/{attempt}/review', [MemberPsikotestController::class, 'butaWarnaReview'])->name('buta-warna.review');
+        Route::post('/buta-warna/attempt/{attempt}/selesai', [MemberPsikotestController::class, 'butaWarnaFinish'])->name('buta-warna.finish.post');
+        Route::get('/buta-warna/attempt/{attempt}/hasil', [MemberPsikotestController::class, 'butaWarnaResult'])->name('buta-warna.finish');
     });
 
     // Profil Akun Member, CV & Berkas Pelamaran PDF
@@ -162,6 +171,7 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
 
     // Daftar & Detail Member
     Route::get('/members', [TrainerMemberController::class, 'index'])->name('members.index');
+    Route::post('/members/lookup-nik', [TrainerMemberController::class, 'lookupByNik'])->name('members.lookup-nik');
     Route::get('/members/riwayat-hapus', [TrainerMemberController::class, 'deletionHistory'])->name('members.deletion-history');
     Route::post('/members/bulk-stage', [TrainerMemberController::class, 'bulkUpdateStage'])->name('members.bulk-stage');
     Route::post('/members/bulk-placement', [TrainerMemberController::class, 'bulkUpdatePlacement'])->name('members.bulk-placement');
@@ -188,6 +198,7 @@ Route::middleware(['auth', 'role:trainer'])->prefix('trainer')->name('trainer.')
 
     // Kelola Pelatihan
     Route::resource('trainings', TrainerTrainingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+    Route::post('trainings/{training}/reminder', [TrainerTrainingController::class, 'sendReminder'])->name('trainings.reminder');
     Route::put('trainings/{training}/attendance-code', [TrainerTrainingController::class, 'updateAttendanceCode'])->name('trainings.update-attendance-code');
     Route::post('trainings/{training}/attendance-code/regenerate', [TrainerTrainingController::class, 'regenerateAttendanceCode'])->name('trainings.regenerate-attendance-code');
     Route::post('trainings/{training}/attendance', [TrainerTrainingController::class, 'updateAttendance'])->name('trainings.update-attendance');

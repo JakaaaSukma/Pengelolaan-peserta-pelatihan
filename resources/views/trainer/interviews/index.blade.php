@@ -1,7 +1,18 @@
 <x-layouts.app title="Kelola Interview">
+    @php
+        $interviewCatalog = $members->map(fn ($m) => [
+            'id' => $m->id,
+            'name' => $m->name,
+            'email' => $m->email,
+            'code_reff' => (string) ($m->profile?->code_reff ?? ''),
+            'registered_date' => $m->created_at?->format('Y-m-d') ?? '',
+            'registered_label' => $m->created_at?->format('d M Y') ?? '-',
+        ])->values()->all();
+    @endphp
+
     <div class="space-y-8"
          x-data="{
-            showCreateModal: false,
+            showCreateModal: {{ $errors->hasAny(['member_id', 'member_ids', 'perusahaan', 'posisi', 'tanggal', 'jam', 'tipe', 'lokasi', 'link']) ? 'true' : 'false' }},
             showResultModal: false,
             selectedInterviewId: null,
             selectedCompany: '',
@@ -122,19 +133,20 @@
 
         <!-- Create Interview Modal -->
         <div x-show="showCreateModal"
-             x-transition:enter="transition ease-swiss duration-200"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition ease-swiss duration-120"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
+             x-transition.opacity.duration.150ms
              style="display: none;"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
              role="dialog"
              aria-modal="true"
              aria-label="Jadwalkan Wawancara Kerja Baru">
-            <div @click.outside="showCreateModal = false" class="w-full max-w-lg swiss-modal p-6 max-h-[90vh] overflow-y-auto"
-                 x-data="{ tipe: 'online' }">
+            <div @click.outside="showCreateModal = false" class="w-full max-w-2xl swiss-modal p-6 max-h-[90vh] overflow-y-auto"
+                 x-data="trainerSchedulePicker({
+                    initialTipe: '{{ old('tipe', 'online') }}',
+                    supportsAllScope: false,
+                    members: @js($interviewCatalog),
+                    initialSelectedIds: @js(array_map('intval', old('member_ids', []))),
+                    lookupUrl: '{{ route('trainer.members.lookup-nik') }}'
+                 })">
                 <div class="flex items-center justify-between pb-3 border-b border-rule-subtle mb-4">
                     <h3 class="font-headline text-base font-bold text-ink">Jadwalkan Wawancara Kerja Baru</h3>
                     <button type="button" @click="showCreateModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup">
@@ -142,37 +154,44 @@
                     </button>
                 </div>
 
+                @if($errors->hasAny(['member_id', 'member_ids', 'perusahaan', 'posisi', 'tanggal', 'jam', 'tipe', 'lokasi', 'link']))
+                    <div class="mb-4 p-3.5 rounded-xl bg-status-danger-subtle border border-status-danger/30 text-status-danger text-xs space-y-1" role="alert">
+                        @foreach($errors->all() as $err)
+                            <p>{{ $err }}</p>
+                        @endforeach
+                    </div>
+                @endif
+
                 <form action="{{ route('trainer.interviews.store') }}" method="POST" class="space-y-4">
                     @csrf
-                    <div>
-                        <label for="member_id" class="block text-xs font-semibold text-ink-secondary mb-1.5">Pilih Kandidat Member *</label>
-                        <select name="member_id" id="member_id" required class="w-full swiss-input">
-                            <option value="">Pilih Peserta Pelatihan</option>
-                            @foreach($members as $m)
-                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->profile?->jurusan ?? 'Peserta' }})</option>
-                            @endforeach
-                        </select>
-                    </div>
+
+                    <x-trainer.member-invite-picker
+                        prefix="interview"
+                        :supports-all-scope="false"
+                        :code-reff-options="$codeReffOptions ?? []"
+                        :total-count="count($interviewCatalog)"
+                        heading="Pilih Kandidat Member (Bisa 1 atau Banyak) *"
+                        subtitle="Input 1 atau banyak NIK untuk cek Nama & NIK sebelum menjadwalkan, atau pilih beberapa kandidat dari daftar." />
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="perusahaan" class="block text-xs font-semibold text-ink-secondary mb-1.5">Perusahaan Mitra *</label>
-                            <input type="text" name="perusahaan" id="perusahaan" required placeholder="Contoh: PT Astra International" class="w-full swiss-input">
+                            <input type="text" name="perusahaan" id="perusahaan" required value="{{ old('perusahaan') }}" placeholder="Contoh: PT Astra International" class="w-full swiss-input">
                         </div>
                         <div>
                             <label for="posisi" class="block text-xs font-semibold text-ink-secondary mb-1.5">Posisi / Jabatan *</label>
-                            <input type="text" name="posisi" id="posisi" required placeholder="Contoh: Junior Developer" class="w-full swiss-input">
+                            <input type="text" name="posisi" id="posisi" required value="{{ old('posisi') }}" placeholder="Contoh: Junior Developer" class="w-full swiss-input">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="tanggal" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tanggal *</label>
-                            <input type="date" name="tanggal" id="tanggal" required class="w-full swiss-input font-mono tabular-nums">
+                            <input type="date" name="tanggal" id="tanggal" required value="{{ old('tanggal') }}" class="w-full swiss-input font-mono tabular-nums">
                         </div>
                         <div>
                             <label for="jam" class="block text-xs font-semibold text-ink-secondary mb-1.5">Jam Wawancara *</label>
-                            <input type="time" name="jam" id="jam" required value="10:00" class="w-full swiss-input font-mono tabular-nums">
+                            <input type="time" name="jam" id="jam" required value="{{ old('jam', '10:00') }}" class="w-full swiss-input font-mono tabular-nums">
                         </div>
                     </div>
 
@@ -186,20 +205,22 @@
 
                     <div x-show="tipe === 'online'">
                         <label for="link" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tautan Link Video Conference</label>
-                        <input type="url" name="link" id="link" placeholder="https://meet.google.com/xyz" class="w-full swiss-input font-mono">
+                        <input type="url" name="link" id="link" value="{{ old('link') }}" placeholder="https://meet.google.com/xyz" class="w-full swiss-input font-mono">
                     </div>
 
                     <div x-show="tipe === 'offline'" style="display: none;">
                         <label for="lokasi" class="block text-xs font-semibold text-ink-secondary mb-1.5">Alamat Kantor / Lokasi Interview</label>
-                        <input type="text" name="lokasi" id="lokasi" placeholder="Gedung Menara X lt. 10, Jakarta" class="w-full swiss-input">
+                        <input type="text" name="lokasi" id="lokasi" value="{{ old('lokasi') }}" placeholder="Gedung Menara X lt. 10, Jakarta" class="w-full swiss-input">
                     </div>
 
                     <div class="flex justify-end gap-3 pt-4 border-t border-rule-subtle">
                         <button type="button" @click="showCreateModal = false" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs">
                             Batal
                         </button>
-                        <button type="submit" class="min-h-[40px] px-5 py-2 swiss-btn-primary text-xs">
-                            Simpan & Notifikasi
+                        <button type="submit"
+                                :disabled="isSubmitBlocked"
+                                class="min-h-[40px] px-5 py-2 swiss-btn-primary text-xs disabled:opacity-50 disabled:cursor-not-allowed">
+                            Simpan &amp; Notifikasi
                         </button>
                     </div>
                 </form>
@@ -208,14 +229,9 @@
 
         <!-- Update Result Modal -->
         <div x-show="showResultModal"
-             x-transition:enter="transition ease-swiss duration-200"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition ease-swiss duration-120"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
+             x-transition.opacity.duration.150ms
              style="display: none;"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
              role="dialog"
              aria-modal="true"
              aria-label="Pembaruan Hasil Interview">

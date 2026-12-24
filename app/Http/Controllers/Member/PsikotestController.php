@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\PsikotestAnswer;
 use App\Models\PsikotestAttempt;
+use App\Services\ButaWarnaBank;
 use App\Services\MatematikaDasarBank;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,17 +23,26 @@ class PsikotestController extends Controller
             ->get();
 
         foreach ($attempts as $item) {
-            if ($item->test_type === 'matematika_dasar') {
+            if (in_array($item->test_type, ['matematika_dasar', 'buta_warna'], true)) {
                 $item->syncExpirationIfNeeded();
             } elseif ($item->test_type === 'kraepelin' && $item->status === 'in_progress' && $item->isTimeExpired()) {
                 $this->finalizePauliAttempt($item);
             }
         }
 
+        $butaWarnaAttempt = $attempts->firstWhere('test_type', 'buta_warna');
+        $butaWarnaClassification = ($butaWarnaAttempt && $butaWarnaAttempt->status !== 'in_progress')
+            ? ButaWarnaBank::classify($butaWarnaAttempt)
+            : null;
+
         return view('member.psikotest.index', [
             'matematikaAttempt' => $attempts->firstWhere('test_type', 'matematika_dasar'),
             'kraepelinAttempt' => $attempts->where('test_type', 'kraepelin')->firstWhere('status', 'submitted')
                 ?? $attempts->firstWhere('test_type', 'kraepelin'),
+            'butaWarnaAttempt' => $butaWarnaAttempt,
+            'butaWarnaClassification' => $butaWarnaClassification,
+            'butaWarnaTotalPlates' => ButaWarnaBank::TOTAL_SERVED,
+            'butaWarnaDurationMinutes' => ButaWarnaBank::DURATION_MINUTES,
             'durationMinutes' => MatematikaDasarBank::DURATION_MINUTES,
             'totalQuestions' => MatematikaDasarBank::TOTAL_SERVED,
         ]);
@@ -380,7 +390,10 @@ class PsikotestController extends Controller
 
         $totalLajur = 50;
         $digitsPerLajur = 35;
-        $durationSec = 750;
+        $intervalDetik = 15;
+        $transitionPauseSec = 1;
+        $durationSec = $totalLajur * $intervalDetik; // 750s active work time (12.5m) for official Kraepelin scoring
+        $sessionDeadlineSec = $durationSec + (($totalLajur - 1) * $transitionPauseSec); // +49s (1s pause per column switch)
         $lajur = [];
         for ($c = 0; $c < $totalLajur; $c++) {
             $digits = [];
@@ -406,7 +419,7 @@ class PsikotestController extends Controller
             'score_percentage' => 0,
             'duration_seconds' => $durationSec,
             'started_at' => $now,
-            'expires_at' => $now->copy()->addSeconds($durationSec),
+            'expires_at' => $now->copy()->addSeconds($sessionDeadlineSec),
             'meta_json' => [
                 'mode' => $mode,
                 'lajur' => $lajur,
@@ -622,11 +635,17 @@ class PsikotestController extends Controller
 
     private function resolveEducationKode(?\App\Models\MemberProfile $profile): array
     {
-        if ($profile && filled($profile->universitas)) {
+        $edu = mb_strtoupper((string) ($profile?->pendidikan_terakhir ?? ''));
+        if (($profile && filled($profile->universitas)) || preg_match('/\b(S1|S2|S3|D3|D4|DIPLOMA|SARJANA|UNIVERSITAS)\b/', $edu)) {
             return ['panker' => 7, 'janker' => 5, 'hanker' => 6, 'tianker' => 8];
         }
 
-        $jurusan = mb_strtoupper((string) ($profile?->jurusan_sma ?? $profile?->pendidikan_terakhir ?? ''));
+        $jurusan = mb_strtoupper(trim(implode(' ', array_filter([
+            $edu,
+            $profile?->jurusan,
+            $profile?->jurusan_sma,
+            $profile?->nama_sekolah,
+        ]))));
         if (str_contains($jurusan, 'STM') || str_contains($jurusan, 'SMK') || str_contains($jurusan, 'TEKNIK')) {
             return ['panker' => 2, 'janker' => 2, 'hanker' => 2, 'tianker' => 2];
         }
@@ -635,5 +654,259 @@ class PsikotestController extends Controller
         }
 
         return ['panker' => 3, 'janker' => 3, 'hanker' => 3, 'tianker' => 3];
+    }
+
+    public function butaWarnaExample(): View|RedirectResponse
+    {
+        $existing = PsikotestAttempt::where('user_id', Auth::id())
+            ->where('test_type', 'buta_warna')
+            ->latest('id')
+            ->first();
+
+        if ($existing) {
+            $existing->syncExpirationIfNeeded();
+            if ($existing->status === 'in_progress') {
+                $resumeNo = max(1, min($existing->total_questions, (int) ($existing->meta_json['current_question'] ?? 1)));
+
+                return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $existing->id, 'no' => $resumeNo]);
+            }
+            if ($existing->status === 'expired') {
+                return redirect()->route('member.psikotest.buta-warna.review', $existing->id);
+            }
+
+            return redirect()->route('member.psikotest.buta-warna.finish', $existing->id);
+        }
+
+        $samplePlate = ButaWarnaBank::find(1);
+
+        return view('member.psikotest.buta-warna-example', [
+            'durationMinutes' => ButaWarnaBank::DURATION_MINUTES,
+            'totalPlates' => ButaWarnaBank::TOTAL_SERVED,
+            'samplePlate' => $samplePlate,
+        ]);
+    }
+
+    public function butaWarnaStart(): RedirectResponse
+    {
+        $existing = PsikotestAttempt::where('user_id', Auth::id())
+            ->where('test_type', 'buta_warna')
+            ->latest('id')
+            ->first();
+
+        if ($existing) {
+            $existing->syncExpirationIfNeeded();
+            if ($existing->status === 'in_progress') {
+                $resumeNo = max(1, min($existing->total_questions, (int) ($existing->meta_json['current_question'] ?? 1)));
+
+                return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $existing->id, 'no' => $resumeNo]);
+            }
+            if ($existing->status === 'expired') {
+                return redirect()->route('member.psikotest.buta-warna.review', $existing->id);
+            }
+
+            return redirect()->route('member.psikotest.buta-warna.finish', $existing->id)
+                ->with('info', 'Anda sudah menyelesaikan Tes Buta Warna.');
+        }
+
+        $plates = ButaWarnaBank::drawTwelvePlates();
+        $startedAt = now();
+        $expiresAt = $startedAt->copy()->addMinutes(ButaWarnaBank::DURATION_MINUTES);
+
+        $attempt = DB::transaction(function () use ($plates, $startedAt, $expiresAt) {
+            $created = PsikotestAttempt::create([
+                'user_id' => Auth::id(),
+                'test_type' => 'buta_warna',
+                'status' => 'in_progress',
+                'total_questions' => count($plates),
+                'answered_count' => 0,
+                'correct_count' => 0,
+                'wrong_count' => 0,
+                'unanswered_count' => count($plates),
+                'score_percentage' => 0,
+                'duration_seconds' => ButaWarnaBank::DURATION_MINUTES * 60,
+                'started_at' => $startedAt,
+                'expires_at' => $expiresAt,
+            ]);
+
+            foreach ($plates as $index => $plate) {
+                PsikotestAnswer::create([
+                    'attempt_id' => $created->id,
+                    'question_order' => $index + 1,
+                    'question_number' => $plate['number'],
+                    'question_group' => $plate['group'],
+                    'question_text' => 'Angka apa yang terlihat pada Plat Ishihara #' . ($index + 1) . '?',
+                    'expected_display' => $plate['expected_display'],
+                ]);
+            }
+
+            return $created;
+        });
+
+        return redirect()->route('member.psikotest.buta-warna.question', [
+            'attempt' => $attempt->id,
+            'no' => 1,
+        ]);
+    }
+
+    public function butaWarnaQuestion(PsikotestAttempt $attempt, int $no): View|RedirectResponse
+    {
+        $this->authorizeOwner($attempt, 'buta_warna');
+        $attempt->syncExpirationIfNeeded();
+
+        if ($attempt->status === 'submitted') {
+            return redirect()->route('member.psikotest.buta-warna.finish', $attempt->id);
+        }
+
+        if ($attempt->status === 'expired' || $attempt->isTimeExpired()) {
+            return redirect()->route('member.psikotest.buta-warna.review', $attempt->id)
+                ->with('error', 'Waktu pengerjaan 5 menit telah habis. Jawaban dikunci dan tidak dapat diubah lagi.');
+        }
+
+        $no = max(1, min($attempt->total_questions, $no));
+
+        $meta = $attempt->meta_json ?? [];
+        if (($meta['current_question'] ?? null) !== $no) {
+            $meta['current_question'] = $no;
+            $attempt->update(['meta_json' => $meta]);
+        }
+
+        $answers = $attempt->answers()->get();
+        $currentAnswer = $answers->firstWhere('question_order', $no);
+
+        if (! $currentAnswer) {
+            return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $attempt->id, 'no' => 1]);
+        }
+
+        $plateMeta = ButaWarnaBank::find($currentAnswer->question_number) ?? ButaWarnaBank::find(1);
+
+        return view('member.psikotest.buta-warna-question', [
+            'attempt' => $attempt,
+            'answers' => $answers,
+            'currentAnswer' => $currentAnswer,
+            'plateImageUrl' => asset($plateMeta['image']),
+            'plateOptions' => $plateMeta['options'] ?? ['Tidak ada angka'],
+            'questionNo' => $no,
+            'remainingSeconds' => $attempt->remainingSeconds(),
+            'expiresAtTimestamp' => $attempt->expires_at->timestamp,
+        ]);
+    }
+
+    public function butaWarnaSaveAnswer(Request $request, PsikotestAttempt $attempt, int $no): RedirectResponse
+    {
+        $this->authorizeOwner($attempt, 'buta_warna');
+        $attempt->syncExpirationIfNeeded();
+
+        if ($attempt->status === 'submitted') {
+            return redirect()->route('member.psikotest.buta-warna.finish', $attempt->id);
+        }
+
+        if ($attempt->status !== 'in_progress' || $attempt->isTimeExpired()) {
+            return redirect()->route('member.psikotest.buta-warna.review', $attempt->id)
+                ->with('error', 'Waktu pengerjaan telah habis. Anda tidak dapat mengubah jawaban.');
+        }
+
+        $validated = $request->validate([
+            'member_answer' => ['nullable', 'string', 'max:50'],
+            'action' => ['nullable', 'in:prev,next,jump,review'],
+            'target_no' => ['nullable', 'integer', 'min:1', 'max:' . $attempt->total_questions],
+        ]);
+
+        $answer = $attempt->answers()->where('question_order', $no)->firstOrFail();
+        $raw = isset($validated['member_answer']) ? trim($validated['member_answer']) : null;
+        $cleaned = ($raw === '' || $raw === null) ? null : mb_strtoupper($raw);
+
+        $eval = ButaWarnaBank::evaluateAnswer($answer->question_number, $cleaned);
+
+        $answer->update([
+            'member_answer' => $cleaned,
+            'is_correct' => $eval,
+            'answered_at' => $cleaned !== null ? now() : null,
+        ]);
+
+        $answeredCount = $attempt->answers()->whereNotNull('member_answer')->count();
+        $attempt->update([
+            'answered_count' => $answeredCount,
+            'unanswered_count' => max(0, $attempt->total_questions - $answeredCount),
+        ]);
+
+        $action = $validated['action'] ?? 'next';
+
+        if ($action === 'review') {
+            return redirect()->route('member.psikotest.buta-warna.review', $attempt->id);
+        }
+
+        if ($action === 'jump') {
+            $target = max(1, min($attempt->total_questions, (int) ($validated['target_no'] ?? $no)));
+
+            return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $attempt->id, 'no' => $target]);
+        }
+
+        if ($action === 'prev') {
+            $prevNo = max(1, $no - 1);
+
+            return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $attempt->id, 'no' => $prevNo]);
+        }
+
+        if ($no >= $attempt->total_questions) {
+            return redirect()->route('member.psikotest.buta-warna.review', $attempt->id);
+        }
+
+        return redirect()->route('member.psikotest.buta-warna.question', ['attempt' => $attempt->id, 'no' => $no + 1]);
+    }
+
+    public function butaWarnaReview(PsikotestAttempt $attempt): View|RedirectResponse
+    {
+        $this->authorizeOwner($attempt, 'buta_warna');
+        $attempt->syncExpirationIfNeeded();
+
+        if ($attempt->status === 'submitted') {
+            return redirect()->route('member.psikotest.buta-warna.finish', $attempt->id);
+        }
+
+        $answers = $attempt->answers()->get();
+        $answeredCount = $answers->whereNotNull('member_answer')->count();
+        $unansweredCount = $answers->count() - $answeredCount;
+        $isLocked = $attempt->status !== 'in_progress' || $attempt->isTimeExpired();
+
+        return view('member.psikotest.buta-warna-review', [
+            'attempt' => $attempt,
+            'answers' => $answers,
+            'answeredCount' => $answeredCount,
+            'unansweredCount' => $unansweredCount,
+            'isLocked' => $isLocked,
+            'remainingSeconds' => $attempt->remainingSeconds(),
+            'expiresAtTimestamp' => $attempt->expires_at->timestamp,
+        ]);
+    }
+
+    public function butaWarnaFinish(PsikotestAttempt $attempt): RedirectResponse
+    {
+        $this->authorizeOwner($attempt, 'buta_warna');
+        $attempt->syncExpirationIfNeeded();
+
+        if ($attempt->status === 'in_progress') {
+            $attempt->finalize('submitted');
+        }
+
+        return redirect()->route('member.psikotest.buta-warna.finish', $attempt->id)
+            ->with('success', 'Tes Buta Warna selesai! Hasil asesmen dapat langsung dilihat di bawah ini dan oleh Trainer.');
+    }
+
+    public function butaWarnaResult(PsikotestAttempt $attempt): View|RedirectResponse
+    {
+        $this->authorizeOwner($attempt, 'buta_warna');
+        $attempt->syncExpirationIfNeeded();
+
+        if ($attempt->status === 'in_progress') {
+            return redirect()->route('member.psikotest.buta-warna.review', $attempt->id);
+        }
+
+        $attempt->load('answers');
+        $classification = ButaWarnaBank::classify($attempt, $attempt->answers);
+
+        return view('member.psikotest.buta-warna-result', [
+            'attempt' => $attempt,
+            'classification' => $classification,
+        ]);
     }
 }

@@ -14,6 +14,8 @@ use App\Models\TrainingAttendance;
 use App\Models\User;
 use App\Services\MemberDeletionService;
 use App\Services\MemberDirectoryFilter;
+use App\Services\MemberNikLookupService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -164,6 +166,40 @@ class MemberController extends Controller
         ];
 
         return view('trainer.members.show', compact('member', 'stages', 'timelineStages', 'memberActivityStats'));
+    }
+
+    public function lookupByNik(Request $request, MemberNikLookupService $lookupService): JsonResponse
+    {
+        $validated = $request->validate([
+            'niks' => ['required'],
+        ], [
+            'niks.required' => 'Masukkan minimal 1 NIK peserta terlebih dahulu.',
+        ]);
+
+        $rawNiks = $validated['niks'];
+        if (is_string($rawNiks) && mb_strlen($rawNiks) > 5000) {
+            return response()->json([
+                'message' => 'Input NIK terlalu panjang (maksimal 5000 karakter).',
+            ], 422);
+        }
+
+        $parsed = MemberNikLookupService::parseNiks($rawNiks);
+        if (empty($parsed)) {
+            return response()->json([
+                'message' => 'Masukkan minimal 1 NIK yang valid.',
+                'matched' => [],
+                'not_found' => [],
+                'requested_count' => 0,
+            ], 422);
+        }
+
+        if (count($parsed) > 200) {
+            return response()->json([
+                'message' => 'Maksimal pencarian 200 NIK sekaligus.',
+            ], 422);
+        }
+
+        return response()->json($lookupService->lookup($parsed));
     }
 
     public function viewBerkasLamaran(Request $request, User $member): StreamedResponse

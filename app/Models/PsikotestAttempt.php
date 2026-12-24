@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ButaWarnaBank;
 use App\Services\MatematikaDasarBank;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -97,7 +98,9 @@ class PsikotestAttempt extends Model
             $unanswered = 0;
 
             foreach ($answers as $ans) {
-                $eval = MatematikaDasarBank::evaluateAnswer($ans->question_number, $ans->member_answer);
+                $eval = $locked->test_type === 'buta_warna'
+                    ? ButaWarnaBank::evaluateAnswer($ans->question_number, $ans->member_answer)
+                    : MatematikaDasarBank::evaluateAnswer($ans->question_number, $ans->member_answer);
                 $ans->is_correct = $eval;
                 $ans->save();
 

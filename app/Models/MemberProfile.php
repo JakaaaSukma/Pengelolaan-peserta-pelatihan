@@ -13,6 +13,17 @@ class MemberProfile extends Model
 {
     use HasFactory;
 
+    public const EDUCATION_LEVELS = [
+        'SD' => 'SD',
+        'SMP' => 'SMP',
+        'SMA' => 'SMA',
+        'SMK' => 'SMK',
+        'D3' => 'D3',
+        'S1' => 'S1',
+        'S2' => 'S2',
+        'S3' => 'S3',
+    ];
+
     protected $fillable = [
         'user_id',
         'code_reff',
@@ -44,10 +55,12 @@ class MemberProfile extends Model
         'hubungan_keluarga',
         'foto',
         'pendidikan_terakhir',
+        'nama_sekolah',
         'sekolah_dasar',
         'sekolah_smp',
         'sekolah_sma',
         'jurusan',
+        'tahun_lulus',
         'jurusan_sma',
         'universitas',
         'no_npwp',

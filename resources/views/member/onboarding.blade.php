@@ -1,14 +1,16 @@
 <x-layouts.auth title="Formulir Calon Peserta Magang">
     <div class="w-full max-w-4xl my-4" x-data="{
         part: 1,
-        totalParts: 3,
-        igFile1: '',
-        igFile2: '',
+        totalParts: 2,
+        pendidikanTerakhir: @json(old('pendidikan_terakhir', $profile?->pendidikan_terakhir ?? '')),
         nextPart() {
             if (this.part === 1) {
                 const container = this.$refs.part1;
-                const requiredEls = container.querySelectorAll('[required]');
+                const requiredEls = container.querySelectorAll('input[required], select[required], textarea[required]');
                 for (const el of requiredEls) {
+                    if (!el.required) {
+                        continue;
+                    }
                     if (el.type === 'radio') {
                         const checked = container.querySelector(`input[name='${el.name}']:checked`);
                         if (!checked) {
@@ -49,7 +51,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-rule-subtle mb-5">
                     <div class="flex items-center gap-2.5">
                         <span class="px-2.5 py-1 rounded-full bg-accent text-accent-fg font-mono text-[11px] font-bold"
-                              x-text="`Bagian ${part} dari ${totalParts}`">Bagian 1 dari 3</span>
+                              x-text="`Bagian ${part} dari ${totalParts}`">Bagian 1 dari 2</span>
                         <span class="font-mono text-xs font-semibold text-ink-muted">GIK4-OP-001 F/15.02.2023/Rev.01</span>
                     </div>
                     <span class="text-xs text-ink-secondary font-mono">{{ Auth::user()->email }}</span>
@@ -68,15 +70,12 @@
                          :style="`transform: scaleX(${part / totalParts})`"></div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 mt-3 text-xs font-medium">
+                <div class="grid grid-cols-2 gap-2 mt-3 text-xs font-medium">
                     <button type="button" @click="part = 1" class="text-left transition-colors" :class="part >= 1 ? 'text-accent-text font-semibold' : 'text-ink-muted'">
-                        01. Biodata, Keluarga & Pendidikan
+                        01. Biodata, Keluarga &amp; Pendidikan
                     </button>
-                    <button type="button" @click="nextPart()" class="text-left transition-colors" :class="part >= 2 ? 'text-accent-text font-semibold' : 'text-ink-muted'">
-                        02. Follow Akun Official Gyokai
-                    </button>
-                    <button type="button" @click="if (part === 2) nextPart()" class="text-left transition-colors" :class="part >= 3 ? 'text-accent-text font-semibold' : 'text-ink-muted'">
-                        03. Saluran WhatsApp
+                    <button type="button" @click="if (part === 1) nextPart()" class="text-left transition-colors" :class="part >= 2 ? 'text-accent-text font-semibold' : 'text-ink-muted'">
+                        02. Saluran WhatsApp
                     </button>
                 </div>
             </div>
@@ -96,7 +95,7 @@
                 @csrf
 
                 <!-- ========================================================= -->
-                <!-- BAGIAN 1 DARI 3: BIODATA, KELUARGA, PENDIDIKAN, NPWP & VAKSIN -->
+                <!-- BAGIAN 1 DARI 2: BIODATA, KELUARGA, PENDIDIKAN, NPWP & VAKSIN -->
                 <!-- ========================================================= -->
                 <div x-show="part === 1" x-ref="part1" x-transition.duration.200ms class="space-y-8">
 
@@ -473,59 +472,54 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label for="sekolah_dasar" class="block text-xs font-semibold text-ink mb-1">
-                                    SEKOLAH DASAR <span class="text-status-danger">*</span>
+                                <label for="pendidikan_terakhir" class="block text-xs font-semibold text-ink mb-1.5">
+                                    PENDIDIKAN TERAKHIR <span class="text-status-danger">*</span>
                                 </label>
-                                <p class="text-[11px] text-ink-muted mb-1.5">FORMAT PENULISAN (NAMA SEKOLAH::TAHUN KELULUSAN) , CONTOH = SDN 01 TIGARAKSA::2013</p>
-                                <input type="text" name="sekolah_dasar" id="sekolah_dasar" required
-                                       value="{{ old('sekolah_dasar', $profile?->sekolah_dasar) }}"
-                                       placeholder="SDN 01 TIGARAKSA::2013"
-                                       class="w-full swiss-input">
+                                <select name="pendidikan_terakhir" id="pendidikan_terakhir" required x-model="pendidikanTerakhir" class="w-full swiss-input">
+                                    <option value="">-- Pilih Jenjang Pendidikan --</option>
+                                    @foreach(\App\Models\MemberProfile::EDUCATION_LEVELS as $eduKey => $eduLabel)
+                                        <option value="{{ $eduKey }}" {{ old('pendidikan_terakhir', $profile?->pendidikan_terakhir) === $eduKey ? 'selected' : '' }}>{{ $eduLabel }}</option>
+                                    @endforeach
+                                </select>
                             </div>
 
                             <div>
-                                <label for="sekolah_smp" class="block text-xs font-semibold text-ink mb-1">
-                                    SEKOLAH LANJUTAN TINGKAT PERTAMA <span class="text-status-danger">*</span>
+                                <label for="nama_sekolah" class="block text-xs font-semibold text-ink mb-1.5">
+                                    NAMA SEKOLAH / KAMPUS <span class="text-status-danger">*</span>
                                 </label>
-                                <p class="text-[11px] text-ink-muted mb-1.5">FORMAT PENULISAN (NAMA SEKOLAH::TAHUN KELULUSAN) , CONTOH = SMPN 01 TIGARAKSA::2013</p>
-                                <input type="text" name="sekolah_smp" id="sekolah_smp" required
-                                       value="{{ old('sekolah_smp', $profile?->sekolah_smp) }}"
-                                       placeholder="SMPN 01 TIGARAKSA::2016"
-                                       class="w-full swiss-input">
+                                <input type="text" name="nama_sekolah" id="nama_sekolah" required
+                                       value="{{ old('nama_sekolah', $profile?->nama_sekolah ?? $profile?->universitas ?? $profile?->sekolah_sma) }}"
+                                       oninput="this.value = this.value.toUpperCase()"
+                                       placeholder="CONTOH: SMKN 1 TIGARAKSA / UNIVERSITAS INDONESIA"
+                                       class="w-full swiss-input uppercase">
                             </div>
 
                             <div>
-                                <label for="sekolah_sma" class="block text-xs font-semibold text-ink mb-1">
-                                    SEKOLAH MENENGAH TINGKAT ATAS <span class="text-status-danger">*</span>
-                                </label>
-                                <p class="text-[11px] text-ink-muted mb-1.5">FORMAT PENULISAN (NAMA SEKOLAH::TAHUN KELULUSAN) , CONTOH = SMAN 01 TIGARAKSA::2013</p>
-                                <input type="text" name="sekolah_sma" id="sekolah_sma" required
-                                       value="{{ old('sekolah_sma', $profile?->sekolah_sma) }}"
-                                       placeholder="SMAN 01 TIGARAKSA::2019"
-                                       class="w-full swiss-input">
-                            </div>
-
-                            <div>
-                                <label for="jurusan_sma" class="block text-xs font-semibold text-ink mb-1.5">
-                                    JURUSAN SEKOLAH MENENGAH TINGKAT ATAS <span class="text-status-danger">*</span>
-                                </label>
-                                <input type="text" name="jurusan_sma" id="jurusan_sma" required
-                                       value="{{ old('jurusan_sma', $profile?->jurusan_sma ?? $profile?->jurusan) }}"
-                                       placeholder="Contoh: IPA / TKJ / REKAYASA PERANGKAT LUNAK"
-                                       class="w-full swiss-input">
-                            </div>
-
-                            <div class="md:col-span-2">
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <label for="universitas" class="block text-xs font-semibold text-ink">
-                                        UNIVERSITAS (JIKA ADA)
+                                    <label for="jurusan" class="block text-xs font-semibold text-ink">
+                                        JURUSAN
+                                        <span class="text-status-danger" x-show="!['SD', 'SMP'].includes(pendidikanTerakhir)">*</span>
                                     </label>
-                                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-elevated border border-rule text-ink-muted">Opsional</span>
+                                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-elevated border border-rule text-ink-muted"
+                                          x-show="['SD', 'SMP'].includes(pendidikanTerakhir)" style="display: none;">Opsional untuk SD/SMP</span>
                                 </div>
-                                <input type="text" name="universitas" id="universitas"
-                                       value="{{ old('universitas', $profile?->universitas) }}"
-                                       placeholder="Kosongkan jika tidak menempuh jenjang universitas"
-                                       class="w-full swiss-input">
+                                <input type="text" name="jurusan" id="jurusan"
+                                       :required="!['SD', 'SMP'].includes(pendidikanTerakhir)"
+                                       value="{{ old('jurusan', $profile?->jurusan ?? $profile?->jurusan_sma) }}"
+                                       oninput="this.value = this.value.toUpperCase()"
+                                       :placeholder="['SD', 'SMP'].includes(pendidikanTerakhir) ? 'Opsional (boleh dikosongkan untuk SD/SMP)' : 'CONTOH: IPA / TKJ / REKAYASA PERANGKAT LUNAK / TEKNIK INFORMATIKA'"
+                                       class="w-full swiss-input uppercase">
+                            </div>
+
+                            <div>
+                                <label for="tahun_lulus" class="block text-xs font-semibold text-ink mb-1.5">
+                                    TAHUN LULUS <span class="text-status-danger">*</span>
+                                </label>
+                                <input type="number" name="tahun_lulus" id="tahun_lulus" required
+                                       min="1960" max="{{ (int) date('Y') + 1 }}" step="1" inputmode="numeric"
+                                       value="{{ old('tahun_lulus', $profile?->tahun_lulus) }}"
+                                       placeholder="CONTOH: 2021"
+                                       class="w-full swiss-input font-mono tabular-nums">
                             </div>
                         </div>
                     </section>
@@ -610,71 +604,11 @@
                 </div>
 
                 <!-- ========================================================= -->
-                <!-- BAGIAN 2 DARI 3: FOLLOW & SUBSCRIBE AKUN OFFICIAL GYOKAI   -->
+                <!-- BAGIAN 2 DARI 2: JOIN SALURAN WHATSAPP                    -->
                 <!-- ========================================================= -->
                 <div x-show="part === 2" x-transition.duration.200ms style="display: none;" class="space-y-6">
-                    <div class="p-6 rounded-2xl bg-surface-subtle/60 border border-rule-subtle space-y-4">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-accent-text block">Bagian 2 dari 3</span>
-                        <h2 class="font-headline text-xl font-bold text-ink">
-                            Follow dan subscribe akun official gyokai
-                        </h2>
-                        <div class="space-y-2.5 text-xs sm:text-sm">
-                            <p class="flex flex-wrap items-center gap-2 text-ink-secondary">
-                                <span>Silahkan follow akun IG official kami:</span>
-                                <x-skiper40 variant="001" href="https://www.instagram.com/gyokaiindonesiakompeten/" :external="true" class="font-semibold text-accent-text">
-                                    @gyokaiindonesiakompeten
-                                </x-skiper40>
-                            </p>
-                            <p class="flex flex-wrap items-center gap-2 text-ink-secondary">
-                                <span>Silahkan follow akun IG official:</span>
-                                <x-skiper40 variant="001" href="https://www.instagram.com/teguhimam.official/" :external="true" class="font-semibold text-accent-text">
-                                    @teguhimam.official
-                                </x-skiper40>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div class="p-5 rounded-2xl bg-surface-elevated border border-rule space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="bukti_follow_ig_1" class="text-xs sm:text-sm font-semibold text-ink">
-                                    Silahkan upload bukti sudah follow IG kami
-                                </label>
-                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-subtle border border-rule text-ink-muted shrink-0">Opsional</span>
-                            </div>
-                            <input type="file" name="bukti_follow_ig_1" id="bukti_follow_ig_1" accept="image/*,.pdf"
-                                   @change="igFile1 = $event.target.files[0]?.name || ''"
-                                   class="w-full text-xs text-ink-secondary file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-rule file:text-xs file:font-semibold file:bg-surface-subtle file:text-ink hover:file:border-rule-strong">
-                            <p class="text-[11px] text-ink-muted" x-show="igFile1" x-text="`Dipilih: ${igFile1}`"></p>
-                            @if($profile?->bukti_follow_ig_1)
-                                <p class="text-[11px] font-medium text-status-success">Berkas bukti sebelumnya sudah tersimpan.</p>
-                            @endif
-                        </div>
-
-                        <div class="p-5 rounded-2xl bg-surface-elevated border border-rule space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="bukti_follow_ig_2" class="text-xs sm:text-sm font-semibold text-ink">
-                                    Silahkan upload bukti sudah follow akun official
-                                </label>
-                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-subtle border border-rule text-ink-muted shrink-0">Opsional</span>
-                            </div>
-                            <input type="file" name="bukti_follow_ig_2" id="bukti_follow_ig_2" accept="image/*,.pdf"
-                                   @change="igFile2 = $event.target.files[0]?.name || ''"
-                                   class="w-full text-xs text-ink-secondary file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-rule file:text-xs file:font-semibold file:bg-surface-subtle file:text-ink hover:file:border-rule-strong">
-                            <p class="text-[11px] text-ink-muted" x-show="igFile2" x-text="`Dipilih: ${igFile2}`"></p>
-                            @if($profile?->bukti_follow_ig_2)
-                                <p class="text-[11px] font-medium text-status-success">Berkas bukti sebelumnya sudah tersimpan.</p>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ========================================================= -->
-                <!-- BAGIAN 3 DARI 3: JOIN SALURAN WHATSAPP                    -->
-                <!-- ========================================================= -->
-                <div x-show="part === 3" x-transition.duration.200ms style="display: none;" class="space-y-6">
                     <div class="p-6 sm:p-8 rounded-2xl bg-surface-subtle/60 border border-rule-subtle space-y-5">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-accent-text block">Bagian 3 dari 3</span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-accent-text block">Bagian 2 dari 2</span>
                         <h2 class="font-headline text-xl sm:text-2xl font-bold text-ink">
                             Silahkan Join saluran whatsapp kami untuk info updatenya
                         </h2>

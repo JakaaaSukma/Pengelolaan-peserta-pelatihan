@@ -70,6 +70,20 @@
                 </div>
             @endif
 
+            @if(session('warning'))
+                <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-status-warning/40 text-ink shadow-subtle flex items-center justify-between gap-3" role="alert">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-status-warning-subtle text-status-warning flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+                        </span>
+                        <span class="text-sm font-medium">{{ session('warning') }}</span>
+                    </div>
+                    <button type="button" @click="show = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup pesan">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                    </button>
+                </div>
+            @endif
+
             @if(session('info'))
                 <div x-data="{ show: true }" x-show="show" x-transition.duration.200ms class="mb-6 p-4 rounded-xl bg-surface-elevated border border-accent/30 text-ink shadow-subtle flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">

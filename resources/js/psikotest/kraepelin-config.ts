@@ -8,8 +8,10 @@ export interface KraepelinModeConfig {
     subtitle: string;
     jumlahLajur: number;
     intervalDetik: number;
+    jedaPerpindahanDetik: number;
     durasiTotalMenit: number;
     durasiTotalDetik: number;
+    durasiSesiDetik: number;
     angkaPerLajur: number;
     latihanAngka: number;
     hitungMundurDetik: number;
@@ -23,8 +25,10 @@ export const KRAEPELIN_TEST_CONFIG: Record<KraepelinMode, KraepelinModeConfig> =
         subtitle: 'Simulasi kecepatan, ketelitian, ritme, dan daya tahan kerja 50 lajur angka acak 1-9.',
         jumlahLajur: 50,
         intervalDetik: 15,
+        jedaPerpindahanDetik: 1,
         durasiTotalMenit: 12.5,
-        durasiTotalDetik: 50 * 15, // 750 detik = 12,5 menit
+        durasiTotalDetik: 50 * 15, // 750 detik waktu aktif kerja = 12,5 menit
+        durasiSesiDetik: 50 * 15 + 49 * 1, // 799 detik total termasuk 49x jeda pindah lajur 1 detik
         angkaPerLajur: 35,
         latihanAngka: 10,
         hitungMundurDetik: 3,

@@ -155,6 +155,8 @@ class MemberDirectoryFilter
                             ->orWhere('jurusan_sma', 'like', "%{$search}%")
                             ->orWhere('skill', 'like', "%{$search}%")
                             ->orWhere('pendidikan_terakhir', 'like', "%{$search}%")
+                            ->orWhere('nama_sekolah', 'like', "%{$search}%")
+                            ->orWhere('tahun_lulus', 'like', "%{$search}%")
                             ->orWhere('universitas', 'like', "%{$search}%");
                     })
                     ->orWhereHas('latestPlacement', function ($pl) use ($search) {
@@ -196,7 +198,9 @@ class MemberDirectoryFilter
                 $p->where(function ($sub) use ($pendidikans) {
                     foreach ($pendidikans as $edu) {
                         $sub->orWhere('pendidikan_terakhir', 'like', "%{$edu}%")
+                            ->orWhere('nama_sekolah', 'like', "%{$edu}%")
                             ->orWhere('jurusan', 'like', "%{$edu}%")
+                            ->orWhere('tahun_lulus', 'like', "%{$edu}%")
                             ->orWhere('jurusan_sma', 'like', "%{$edu}%")
                             ->orWhere('sekolah_sma', 'like', "%{$edu}%")
                             ->orWhere('universitas', 'like', "%{$edu}%");

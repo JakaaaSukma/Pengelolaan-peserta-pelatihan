@@ -676,7 +676,7 @@
                     <!-- 1. Test Type Options -->
                     <div class="space-y-2.5">
                         <label class="block text-xs font-semibold text-ink">1. Pilih Jenis Tes Psikologi</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                             <label class="p-3 rounded-xl border cursor-pointer transition-colors text-xs"
                                    :class="psikoTestType === 'matematika_dasar' ? 'border-accent bg-accent-subtle/40 text-ink' : 'border-rule bg-surface-elevated text-ink-secondary'">
                                 <input type="radio" name="test_type" value="matematika_dasar" x-model="psikoTestType" class="sr-only">
@@ -689,6 +689,13 @@
                                 <input type="radio" name="test_type" value="kraepelin" x-model="psikoTestType" class="sr-only">
                                 <span class="font-bold block">Tes Kraepelin</span>
                                 <span class="text-[11px] text-ink-muted mt-0.5 block">Panker, Janker, Tianker, Hanker &amp; y1..50</span>
+                            </label>
+
+                            <label class="p-3 rounded-xl border cursor-pointer transition-colors text-xs"
+                                   :class="psikoTestType === 'buta_warna' ? 'border-accent bg-accent-subtle/40 text-ink' : 'border-rule bg-surface-elevated text-ink-secondary'">
+                                <input type="radio" name="test_type" value="buta_warna" x-model="psikoTestType" class="sr-only">
+                                <span class="font-bold block">Tes Buta Warna</span>
+                                <span class="text-[11px] text-ink-muted mt-0.5 block">Klasifikasi Ishihara &amp; skor plat</span>
                             </label>
 
                             <label class="p-3 rounded-xl border cursor-pointer transition-colors text-xs"

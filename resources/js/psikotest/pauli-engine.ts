@@ -1,7 +1,88 @@
 import { rekap, nilai, type Lajur, type Kode } from '../../../kraepelin-scoring.ts';
-import { KRAEPELIN_TEST_CONFIG, DEFAULT_KODE, type KraepelinMode } from './kraepelin-config.ts';
+import { KRAEPELIN_TEST_CONFIG, DEFAULT_KODE, type KraepelinMode, type KraepelinModeConfig } from './kraepelin-config.ts';
 
 export type PauliStage = 'instructions' | 'practice' | 'countdown' | 'test' | 'submitting';
+
+export interface KraepelinTimelineState {
+    finished: boolean;
+    col: number;
+    isTransitionPause: boolean;
+    colRemainingSec: number;
+    totalRemainingSec: number;
+    pauseRemainingMs: number;
+    totalSessionMs: number;
+}
+
+/**
+ * Compute column index, inter-column 1-second transition pause state, and remaining timers
+ * from total elapsed milliseconds since the test started.
+ */
+export function computeKraepelinTimeline(
+    elapsedMs: number,
+    cfg: Pick<KraepelinModeConfig, 'jumlahLajur' | 'intervalDetik' | 'jedaPerpindahanDetik'>
+): KraepelinTimelineState {
+    const colMs = Math.max(1000, cfg.intervalDetik * 1000);
+    const pauseMs = Math.max(0, (cfg.jedaPerpindahanDetik ?? 0) * 1000);
+    const totalCols = Math.max(1, cfg.jumlahLajur);
+    const totalSessionMs = totalCols * colMs + Math.max(0, totalCols - 1) * pauseMs;
+    const clampedElapsed = Math.max(0, elapsedMs);
+
+    if (clampedElapsed >= totalSessionMs) {
+        return {
+            finished: true,
+            col: totalCols - 1,
+            isTransitionPause: false,
+            colRemainingSec: 0,
+            totalRemainingSec: 0,
+            pauseRemainingMs: 0,
+            totalSessionMs,
+        };
+    }
+
+    const totalRemainingSec = Math.max(0, Math.ceil((totalSessionMs - clampedElapsed) / 1000));
+
+    // Lajur pertama (indeks 0) langsung dimulai tanpa jeda awal
+    if (clampedElapsed < colMs || totalCols === 1) {
+        return {
+            finished: false,
+            col: 0,
+            isTransitionPause: false,
+            colRemainingSec: Math.max(0, Math.ceil((colMs - clampedElapsed) / 1000)),
+            totalRemainingSec,
+            pauseRemainingMs: 0,
+            totalSessionMs,
+        };
+    }
+
+    const slotMs = pauseMs + colMs;
+    const afterFirst = clampedElapsed - colMs;
+    const col = Math.min(totalCols - 1, 1 + Math.floor(afterFirst / slotMs));
+    const slotElapsed = afterFirst - (col - 1) * slotMs;
+
+    if (pauseMs > 0 && slotElapsed < pauseMs) {
+        return {
+            finished: false,
+            col,
+            isTransitionPause: true,
+            colRemainingSec: cfg.intervalDetik,
+            totalRemainingSec,
+            pauseRemainingMs: pauseMs - slotElapsed,
+            totalSessionMs,
+        };
+    }
+
+    const workElapsed = slotElapsed - pauseMs;
+
+    return {
+        finished: false,
+        col,
+        isTransitionPause: false,
+        colRemainingSec: Math.max(0, Math.ceil((colMs - workElapsed) / 1000)),
+        totalRemainingSec,
+        pauseRemainingMs: 0,
+        totalSessionMs,
+    };
+}
 
 export interface TabSwitchEvent {
     at_second: number;
@@ -52,12 +133,13 @@ export function createPauliEngine(options: {
         countdownNumber: cfg.hitungMundurDetik,
         countdownStartPerf: 0,
 
-        // Test state (50 lajur x 15 detik = 12,5 menit)
+        // Test state (50 lajur x 15 detik kerja + jeda 1 detik tiap pindah lajur)
         lajur: [] as Lajur[],
         currentCol: 0,
         currentPair: 0,
+        isTransitionPause: false,
         colRemainingSec: cfg.intervalDetik,
-        totalRemainingSec: cfg.durasiTotalDetik,
+        totalRemainingSec: cfg.durasiSesiDetik,
         testStartPerf: 0,
         _rafId: null as number | null,
         _syncIntervalId: null as number | null,
@@ -217,20 +299,20 @@ export function createPauliEngine(options: {
                 this.tabSwitches.length
             );
 
-            const totalMs = cfg.durasiTotalDetik * 1000;
-            const colMs = cfg.intervalDetik * 1000;
-            const remainingMs = Math.max(0, Math.min(totalMs, Number(payload.remaining_total_ms ?? totalMs)));
-            const elapsedMs = Math.max(0, totalMs - remainingMs);
-            const targetCol = Math.min(cfg.jumlahLajur - 1, Math.floor(elapsedMs / colMs));
-            const activeCol = this.lajur[targetCol];
+            const totalSessionMs = cfg.durasiSesiDetik * 1000;
+            const remainingMs = Math.max(0, Math.min(totalSessionMs, Number(payload.remaining_total_ms ?? totalSessionMs)));
+            const elapsedMs = Math.max(0, totalSessionMs - remainingMs);
+            const timeline = computeKraepelinTimeline(elapsedMs, cfg);
+            const activeCol = this.lajur[timeline.col];
 
-            this.currentCol = targetCol;
+            this.currentCol = timeline.col;
+            this.isTransitionPause = timeline.isTransitionPause;
             this.currentPair = activeCol
                 ? Math.min(Math.max(0, activeCol.angka.length - 1), activeCol.jawaban.length)
                 : 0;
             this.setExamLock(true);
 
-            if (remainingMs <= 0) {
+            if (remainingMs <= 0 || timeline.finished) {
                 void this.finishTest();
                 return;
             }
@@ -360,6 +442,7 @@ export function createPauliEngine(options: {
 
             this.currentCol = 0;
             this.currentPair = 0;
+            this.isTransitionPause = false;
             this.tabSwitchCount = 0;
             this.tabSwitches = [];
             this.saveLocalDraft();
@@ -387,11 +470,11 @@ export function createPauliEngine(options: {
             this.setExamLock(true);
             this.testStartPerf = performance.now() - Math.max(0, initialElapsedMs);
 
-            const totalMs = cfg.durasiTotalDetik * 1000;
-            const colMs = cfg.intervalDetik * 1000;
-            const startElapsedInCol = Math.max(0, initialElapsedMs - this.currentCol * colMs);
-            this.colRemainingSec = Math.max(0, Math.ceil((colMs - startElapsedInCol) / 1000));
-            this.totalRemainingSec = Math.max(0, Math.ceil((totalMs - initialElapsedMs) / 1000));
+            const initialTimeline = computeKraepelinTimeline(initialElapsedMs, cfg);
+            this.currentCol = initialTimeline.col;
+            this.isTransitionPause = initialTimeline.isTransitionPause;
+            this.colRemainingSec = initialTimeline.colRemainingSec;
+            this.totalRemainingSec = initialTimeline.totalRemainingSec;
 
             if (this._syncIntervalId !== null) {
                 clearInterval(this._syncIntervalId);
@@ -407,17 +490,19 @@ export function createPauliEngine(options: {
                 if (this.stage !== 'test' || this.isFinishing) return;
 
                 const elapsed = performance.now() - this.testStartPerf;
-                if (elapsed >= totalMs) {
+                const timeline = computeKraepelinTimeline(elapsed, cfg);
+
+                if (timeline.finished) {
+                    this.isTransitionPause = false;
                     this.colRemainingSec = 0;
                     this.totalRemainingSec = 0;
                     void this.finishTest();
                     return;
                 }
 
-                const targetCol = Math.min(cfg.jumlahLajur - 1, Math.floor(elapsed / colMs));
-                if (targetCol !== this.currentCol) {
-                    this.currentCol = targetCol;
-                    const activeCol = this.lajur[targetCol];
+                if (timeline.col !== this.currentCol) {
+                    this.currentCol = timeline.col;
+                    const activeCol = this.lajur[timeline.col];
                     this.currentPair = activeCol
                         ? Math.min(Math.max(0, activeCol.angka.length - 1), activeCol.jawaban.length)
                         : 0;
@@ -425,9 +510,9 @@ export function createPauliEngine(options: {
                     void this.syncAttempt(false);
                 }
 
-                const elapsedInCol = elapsed - targetCol * colMs;
-                this.colRemainingSec = Math.max(0, Math.ceil((colMs - elapsedInCol) / 1000));
-                this.totalRemainingSec = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+                this.isTransitionPause = timeline.isTransitionPause;
+                this.colRemainingSec = timeline.colRemainingSec;
+                this.totalRemainingSec = timeline.totalRemainingSec;
 
                 this._rafId = requestAnimationFrame(loop);
             };
@@ -441,9 +526,11 @@ export function createPauliEngine(options: {
 
             if (e.key >= '0' && e.key <= '9') {
                 e.preventDefault();
+                if (this.stage === 'test' && this.isTransitionPause) return;
                 this.inputDigit(Number(e.key));
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
+                if (this.stage === 'test' && this.isTransitionPause) return;
                 this.skipCurrentPair();
             }
         },
@@ -459,6 +546,7 @@ export function createPauliEngine(options: {
             }
 
             if (this.stage === 'test') {
+                if (this.isTransitionPause) return;
                 const col = this.lajur[this.currentCol];
                 if (!col) return;
                 const maxPairs = col.angka.length - 1;
@@ -481,6 +569,7 @@ export function createPauliEngine(options: {
             }
 
             if (this.stage === 'test') {
+                if (this.isTransitionPause) return;
                 const col = this.lajur[this.currentCol];
                 if (!col) return;
                 const maxPairs = col.angka.length - 1;

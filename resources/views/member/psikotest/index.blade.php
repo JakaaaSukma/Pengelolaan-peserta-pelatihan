@@ -69,7 +69,9 @@
                             <x-animated-icon name="arrow" />
                         </a>
                     @elseif($matematikaAttempt->status === 'in_progress')
-                        @php($resumeMatematikaNo = max(1, min($matematikaAttempt->total_questions, (int) ($matematikaAttempt->meta_json['current_question'] ?? 1))))
+                        @php
+                            $resumeMatematikaNo = max(1, min($matematikaAttempt->total_questions, (int) ($matematikaAttempt->meta_json['current_question'] ?? 1)));
+                        @endphp
                         <a href="{{ route('member.psikotest.question', ['attempt' => $matematikaAttempt->id, 'no' => $resumeMatematikaNo]) }}"
                            class="group w-full min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs sm:text-sm flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">timer</span>
@@ -156,31 +158,84 @@
                 </div>
             </div>
 
-            <!-- 3. Tes Ketelitian & Penalaran (Coming Soon) -->
-            <div class="swiss-panel p-6 flex flex-col justify-between space-y-6 opacity-80">
+            <!-- 3. Tes Buta Warna (Ishihara) -->
+            <div class="swiss-panel border-t-2 border-t-accent p-6 flex flex-col justify-between space-y-6">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="w-11 h-11 rounded-xl bg-surface-subtle text-ink-muted border border-rule flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">psychology</span>
+                        <span class="w-11 h-11 rounded-xl bg-accent-subtle text-accent-text flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">palette</span>
                         </span>
-                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-surface-subtle text-ink-muted border border-rule">
-                            Segera Hadir
-                        </span>
+                        @if(! $butaWarnaAttempt)
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-status-success-subtle text-status-success border border-status-success/25">
+                                Siap Dikerjakan
+                            </span>
+                        @elseif($butaWarnaAttempt->status === 'in_progress')
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-status-warning-subtle text-status-warning border border-status-warning/25">
+                                Sedang Berlangsung
+                            </span>
+                        @else
+                            @php
+                                $bwBadge = match ($butaWarnaClassification['badge'] ?? 'warning') {
+                                    'success' => 'bg-status-success-subtle text-status-success border-status-success/25',
+                                    'warning' => 'bg-status-warning-subtle text-status-warning border-status-warning/25',
+                                    default => 'bg-status-danger-subtle text-status-danger border-status-danger/25',
+                                };
+                            @endphp
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border {{ $bwBadge }}">
+                                {{ $butaWarnaClassification['label'] ?? 'Selesai' }}
+                            </span>
+                        @endif
                     </div>
 
                     <div>
                         <h2 class="font-headline text-xl font-bold text-ink">
-                            Tes Penalaran &amp; Ketelitian
+                            Tes Buta Warna (Ishihara)
                         </h2>
                         <p class="text-xs sm:text-sm text-ink-secondary mt-1.5 leading-relaxed">
-                            Evaluasi logika pola kerja, pengamatan detail simbol, dan kepatuhan instruksi standar industri.
+                            Skrining penglihatan warna menggunakan plat Ishihara digital. Hasil klasifikasi dapat dilihat langsung oleh peserta dan Trainer.
                         </p>
                     </div>
+
+                    <dl class="grid grid-cols-2 gap-3 pt-2 border-t border-rule-subtle text-xs">
+                        <div class="p-3 rounded-xl bg-surface-subtle/70 border border-rule-subtle">
+                            <dt class="text-ink-muted">Jumlah Plat</dt>
+                            <dd class="font-mono font-bold text-ink mt-0.5">{{ $butaWarnaTotalPlates ?? 12 }} Plat Acak</dd>
+                        </div>
+                        <div class="p-3 rounded-xl bg-surface-subtle/70 border border-rule-subtle">
+                            <dt class="text-ink-muted">Durasi Waktu</dt>
+                            <dd class="font-mono font-bold text-ink mt-0.5">{{ $butaWarnaDurationMinutes ?? 5 }} Menit</dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <div class="p-3 rounded-xl bg-surface-subtle/60 border border-rule-subtle text-xs text-ink-muted flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
-                    <span>Akan diaktifkan pada tahap asesmen berikutnya</span>
+                <div class="pt-2">
+                    @if(! $butaWarnaAttempt)
+                        <a href="{{ route('member.psikotest.buta-warna.example') }}"
+                           class="group w-full min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <span>Pilih Tes &amp; Lihat Contoh</span>
+                            <x-animated-icon name="arrow" />
+                        </a>
+                    @elseif($butaWarnaAttempt->status === 'in_progress')
+                        @php
+                            $resumeButaWarnaNo = max(1, min($butaWarnaAttempt->total_questions, (int) ($butaWarnaAttempt->meta_json['current_question'] ?? 1)));
+                        @endphp
+                        <a href="{{ route('member.psikotest.buta-warna.question', ['attempt' => $butaWarnaAttempt->id, 'no' => $resumeButaWarnaNo]) }}"
+                           class="group w-full min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">timer</span>
+                            <span>Lanjutkan Pengerjaan (Plat {{ $resumeButaWarnaNo }})</span>
+                        </a>
+                    @elseif($butaWarnaAttempt->status === 'expired')
+                        <a href="{{ route('member.psikotest.buta-warna.review', $butaWarnaAttempt->id) }}"
+                           class="w-full min-h-[44px] px-5 py-2.5 swiss-btn-secondary text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <span>Tinjau &amp; Lihat Hasil</span>
+                        </a>
+                    @else
+                        <a href="{{ route('member.psikotest.buta-warna.finish', $butaWarnaAttempt->id) }}"
+                           class="w-full min-h-[44px] px-5 py-2.5 swiss-btn-primary text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                            <span>Lihat Hasil Tes ({{ round((float) $butaWarnaAttempt->score_percentage) }}%)</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>

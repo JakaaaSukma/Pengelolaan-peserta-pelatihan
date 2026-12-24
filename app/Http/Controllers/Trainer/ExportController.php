@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MemberProfile;
 use App\Models\PsikotestAttempt;
 use App\Models\User;
+use App\Services\ButaWarnaBank;
 use App\Services\KraepelinScoringService;
 use App\Services\MemberDirectoryFilter;
 use App\Services\SimplePdfExporter;
@@ -81,11 +82,9 @@ class ExportController extends Controller
             'Provinsi KTP',
             'Alamat Domisili',
             'Pendidikan Terakhir',
-            'Sekolah Dasar (SD)',
-            'Sekolah Menengah Pertama (SMP)',
-            'SMA / SMK',
+            'Nama Sekolah / Kampus',
             'Jurusan',
-            'Universitas / Perguruan Tinggi',
+            'Tahun Lulus',
             'Pengalaman Kerja',
             'Keahlian / Skill',
             'Sertifikat',
@@ -162,11 +161,9 @@ class ExportController extends Controller
                 $profile?->provinsi_ktp ?? '-',
                 $profile?->alamat_domisili ?? $profile?->alamat ?? '-',
                 $profile?->pendidikan_terakhir ?? '-',
-                $profile?->sekolah_dasar ?? '-',
-                $profile?->sekolah_smp ?? '-',
-                $profile?->sekolah_sma ?? '-',
-                $profile?->jurusan_sma ?? $profile?->jurusan ?? '-',
-                $profile?->universitas ?? '-',
+                $profile?->nama_sekolah ?? $profile?->universitas ?? $profile?->sekolah_sma ?? '-',
+                $profile?->jurusan ?? $profile?->jurusan_sma ?? '-',
+                $profile?->tahun_lulus ?? '-',
                 $profile?->pengalaman_kerja ?? '-',
                 $profile?->skill ?? '-',
                 $profile?->sertifikat ?? '-',
@@ -244,8 +241,9 @@ class ExportController extends Controller
                 ]))) ?: '-';
                 $pendidikan = trim(implode(' · ', array_filter([
                     $profile?->pendidikan_terakhir,
-                    $profile?->jurusan_sma ?? $profile?->jurusan,
-                    $profile?->universitas,
+                    $profile?->nama_sekolah ?? $profile?->universitas ?? $profile?->sekolah_sma,
+                    $profile?->jurusan ?? $profile?->jurusan_sma,
+                    $profile?->tahun_lulus ? 'Lulus ' . $profile->tahun_lulus : null,
                 ]))) ?: '-';
                 $penempatan = $placement?->perusahaan
                     ? ($placement->perusahaan . ' (' . ($placement->status ?? '-') . ')')
@@ -298,7 +296,7 @@ class ExportController extends Controller
     public function exportPsikotest(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
-            'test_type' => ['required', 'in:matematika_dasar,kraepelin,both'],
+            'test_type' => ['required', 'in:matematika_dasar,kraepelin,buta_warna,both'],
             'member_scope' => ['required', 'in:single,selected,all'],
             'member_id' => ['required_if:member_scope,single', 'nullable', 'integer'],
             'member_ids' => ['required_if:member_scope,selected', 'nullable', 'array'],
@@ -341,7 +339,7 @@ class ExportController extends Controller
 
         foreach ($members as $member) {
             foreach ($member->psikotestAttempts as $attempt) {
-                if ($attempt->test_type === 'matematika_dasar') {
+                if (in_array($attempt->test_type, ['matematika_dasar', 'buta_warna'], true)) {
                     $attempt->syncExpirationIfNeeded();
                 }
             }
@@ -356,14 +354,49 @@ class ExportController extends Controller
         $typeSlug = match ($testType) {
             'matematika_dasar' => 'matematika-dasar',
             'kraepelin' => 'kraepelin',
+            'buta_warna' => 'buta-warna',
             default => 'matematika-dan-kraepelin',
         };
 
         $mathRows = $this->buildMatematikaRows($members);
         $kraepelinRows = $this->buildKraepelinRows($members);
+        $butaWarnaRows = $this->buildButaWarnaRows($members);
 
         if ($format === 'pdf') {
             $pdf = new SimplePdfExporter();
+
+            if ($testType === 'buta_warna') {
+                $bwPdfRows = [];
+                foreach ($members as $idx => $member) {
+                    $profile = $member->profile;
+                    $attempt = $this->pickLatestAttempt($member, 'buta_warna');
+                    $cls = ($attempt && $attempt->status !== 'in_progress') ? ButaWarnaBank::classify($attempt) : null;
+
+                    $bwPdfRows[] = [
+                        $idx + 1,
+                        $member->name,
+                        $member->email,
+                        $this->calculateAge($profile?->tanggal_lahir),
+                        $profile?->jurusan ?? $profile?->pendidikan_terakhir ?? '-',
+                        $cls ? $cls['label'] : 'Belum Mengerjakan',
+                        $attempt ? ($attempt->correct_count . '/' . $attempt->total_questions) : '-',
+                        $attempt ? (string) $attempt->wrong_count : '-',
+                        $attempt ? (round((float) $attempt->score_percentage, 2) . '%') : '-',
+                        $attempt?->submitted_at?->format('d M Y H:i') ?? '-',
+                    ];
+                }
+
+                $pdf->renderTablePages(
+                    'HASIL PSIKOTEST - TES BUTA WARNA (ISHIHARA)',
+                    ['Jumlah Member: ' . $members->count(), 'Diekspor: ' . now()->format('d M Y H:i')],
+                    ['No', 'Nama Member', 'Email', 'Umur', 'Pendidikan', 'Kesimpulan', 'Benar', 'Salah', 'Skor', 'Selesai'],
+                    [22, 115, 115, 30, 85, 145, 45, 38, 45, 100],
+                    $bwPdfRows,
+                    'TalentTrack · Skrining Penglihatan Warna Ishihara Peserta'
+                );
+
+                return $pdf->download("psikotest-{$typeSlug}-{$scopeSlug}-{$dateStamp}.pdf");
+            }
 
             if (in_array($testType, ['matematika_dasar', 'both'], true)) {
                 $mathPdfRows = [];
@@ -426,6 +459,9 @@ class ExportController extends Controller
             if ($testType === 'kraepelin') {
                 return SimpleXlsxExporter::downloadCsv($kraepelinRows, "psikotest-{$typeSlug}-{$scopeSlug}-{$dateStamp}.csv");
             }
+            if ($testType === 'buta_warna') {
+                return SimpleXlsxExporter::downloadCsv($butaWarnaRows, "psikotest-{$typeSlug}-{$scopeSlug}-{$dateStamp}.csv");
+            }
 
             return SimpleXlsxExporter::downloadCsv(
                 $this->buildCombinedSummaryRows($members),
@@ -455,8 +491,84 @@ class ExportController extends Controller
                 'header_row' => 1,
             ];
         }
+        if ($testType === 'buta_warna') {
+            $sheets[] = [
+                'name' => 'Tes Buta Warna',
+                'rows' => $butaWarnaRows,
+                'header_row' => 1,
+            ];
+        }
 
         return SimpleXlsxExporter::downloadXlsx($sheets, "psikotest-{$typeSlug}-{$scopeSlug}-{$dateStamp}.xlsx");
+    }
+
+    /**
+     * @param  Collection<int, User>  $members
+     * @return array<int, array<int, string|int|float|null>>
+     */
+    private function buildButaWarnaRows(Collection $members): array
+    {
+        $headers = [
+            'No',
+            'Nama Member',
+            'Email Akun',
+            'Umur (Tahun)',
+            'Pendidikan / Jurusan',
+            'Status Tes',
+            'Kesimpulan Skrining',
+            'Benar',
+            'Salah',
+            'Tidak Dijawab',
+            'Skor Akurasi (%)',
+            'Waktu Selesai',
+        ];
+
+        $rows = [[
+            'HASIL PSIKOTEST - TES BUTA WARNA (ISHIHARA)',
+            'Jumlah Member: ' . $members->count(),
+            'Diekspor: ' . now()->format('d M Y H:i'),
+        ], $headers];
+
+        foreach ($members as $idx => $member) {
+            $profile = $member->profile;
+            $attempt = $this->pickLatestAttempt($member, 'buta_warna');
+
+            if (! $attempt) {
+                $rows[] = [
+                    $idx + 1,
+                    $member->name,
+                    $member->email,
+                    $this->calculateAge($profile?->tanggal_lahir),
+                    $profile?->jurusan ?? $profile?->pendidikan_terakhir ?? '-',
+                    'Belum Mengerjakan',
+                    '-',
+                    '-',
+                    '-',
+                    '-',
+                    '-',
+                    '-',
+                ];
+                continue;
+            }
+
+            $cls = $attempt->status !== 'in_progress' ? ButaWarnaBank::classify($attempt) : null;
+            $rows[] = [
+                $idx + 1,
+                $member->name,
+                $member->email,
+                $this->calculateAge($profile?->tanggal_lahir),
+                $profile?->jurusan ?? $profile?->pendidikan_terakhir ?? '-',
+                $attempt->status === 'submitted' ? 'Selesai Dikirim' : ($attempt->status === 'expired' ? 'Waktu Habis' : 'Berlangsung'),
+                $cls['label'] ?? '-',
+                $attempt->correct_count,
+                $attempt->wrong_count,
+                $attempt->unanswered_count,
+                round((float) $attempt->score_percentage, 2),
+                $attempt->submitted_at?->format('d M Y H:i') ?? '-',
+            ];
+        }
+
+        return $rows;
     }
 
     /**

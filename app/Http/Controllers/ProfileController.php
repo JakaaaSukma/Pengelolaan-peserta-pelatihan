@@ -59,7 +59,9 @@ class ProfileController extends Controller
                 'alamat' => ['nullable', 'string'],
                 'no_hp' => ['nullable', 'string', 'max:25'],
                 'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
+                'nama_sekolah' => ['nullable', 'string', 'max:200'],
                 'jurusan' => ['nullable', 'string', 'max:100'],
+                'tahun_lulus' => ['nullable', 'digits:4', 'integer', 'min:1960', 'max:' . ((int) date('Y') + 1)],
                 'pengalaman_kerja' => ['nullable', 'string'],
                 'skill' => ['nullable', 'string'],
                 'sertifikat' => ['nullable', 'string'],
@@ -155,7 +157,11 @@ class ProfileController extends Controller
                 'alamat' => $validated['alamat'] ?? $profile->alamat,
                 'no_hp' => $validated['no_hp'] ?? $profile->no_hp,
                 'pendidikan_terakhir' => $validated['pendidikan_terakhir'] ?? $profile->pendidikan_terakhir,
+                'nama_sekolah' => filled($validated['nama_sekolah'] ?? null)
+                    ? mb_strtoupper(trim($validated['nama_sekolah']))
+                    : (array_key_exists('nama_sekolah', $validated) ? null : $profile->nama_sekolah),
                 'jurusan' => $validated['jurusan'] ?? $profile->jurusan,
+                'tahun_lulus' => filled($validated['tahun_lulus'] ?? null) ? (string) $validated['tahun_lulus'] : (array_key_exists('tahun_lulus', $validated) ? null : $profile->tahun_lulus),
                 'pengalaman_kerja' => $validated['pengalaman_kerja'] ?? $profile->pengalaman_kerja,
                 'skill' => $validated['skill'] ?? $profile->skill,
                 'sertifikat' => $validated['sertifikat'] ?? $profile->sertifikat,

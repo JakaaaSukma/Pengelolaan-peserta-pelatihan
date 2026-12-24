@@ -346,9 +346,18 @@
                         <span class="text-ink-secondary">Darurat: {{ $profile?->nama_keluarga_darurat ?? '-' }} ({{ $profile?->hubungan_keluarga ?? '-' }}) - {{ $profile?->no_telepon_keluarga ?? '-' }}</span>
                     </div>
                     <div class="sm:col-span-2">
-                        <span class="text-ink-muted block mb-0.5">Riwayat Sekolah (SD / SMP / SMA / Univ)</span>
-                        <span class="font-medium text-ink block">SD: {{ $profile?->sekolah_dasar ?? '-' }} · SMP: {{ $profile?->sekolah_smp ?? '-' }}</span>
-                        <span class="text-ink-secondary">SMA: {{ $profile?->sekolah_sma ?? '-' }} ({{ $profile?->jurusan_sma ?? '-' }}){{ $profile?->universitas ? ' · Univ: ' . $profile->universitas : '' }}</span>
+                        <span class="text-ink-muted block mb-0.5">Pendidikan Terakhir</span>
+                        <span class="font-medium text-ink block">
+                            {{ $profile?->pendidikan_terakhir ?? '-' }} — {{ $profile?->nama_sekolah ?? $profile?->universitas ?? $profile?->sekolah_sma ?? '-' }}
+                        </span>
+                        <span class="text-ink-secondary">
+                            Jurusan: {{ $profile?->jurusan ?? $profile?->jurusan_sma ?? '-' }} · Tahun Lulus: {{ $profile?->tahun_lulus ?? '-' }}
+                        </span>
+                        @if(filled($profile?->sekolah_dasar) || filled($profile?->sekolah_smp))
+                            <span class="text-[11px] text-ink-muted block mt-0.5">
+                                Riwayat Lama — SD: {{ $profile?->sekolah_dasar ?? '-' }} · SMP: {{ $profile?->sekolah_smp ?? '-' }}
+                            </span>
+                        @endif
                     </div>
                     <div>
                         <span class="text-ink-muted block mb-0.5">No. NPWP (Opsional)</span>
@@ -515,6 +524,7 @@
                         <option value="both">Matematika Dasar &amp; Kraepelin</option>
                         <option value="matematika_dasar">Matematika Dasar Saja</option>
                         <option value="kraepelin">Tes Kraepelin Saja</option>
+                        <option value="buta_warna">Tes Buta Warna Saja</option>
                     </select>
                     <select name="format" aria-label="Format file export" class="swiss-input py-2 px-3 text-xs w-auto">
                         <option value="xlsx">Excel (.xlsx)</option>
@@ -534,7 +544,12 @@
                         <div>
                             <div class="flex flex-wrap items-center gap-2 mb-1">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-accent-text">
-                                    {{ $attempt->test_type === 'pauli' ? 'Tes Pauli' : ($attempt->test_type === 'kraepelin' ? 'Tes Kraepelin' : 'Tes Matematika Dasar') }}
+                                    {{ match ($attempt->test_type) {
+                                        'pauli' => 'Tes Pauli',
+                                        'kraepelin' => 'Tes Kraepelin',
+                                        'buta_warna' => 'Tes Buta Warna (Ishihara)',
+                                        default => 'Tes Matematika Dasar',
+                                    } }}
                                 </span>
                                 @if($attempt->status === 'submitted')
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-success-subtle text-status-success border border-status-success/25">Selesai Dikirim</span>
@@ -733,6 +748,8 @@
                                 </div>
                             </template>
                         </div>
+                    @elseif($attempt->test_type === 'buta_warna')
+                        <x-psikotest.buta-warna-report :attempt="$attempt" />
                     @else
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="p-4 rounded-xl bg-surface-subtle/70 border border-rule-subtle">

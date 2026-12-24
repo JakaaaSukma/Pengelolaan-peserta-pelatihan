@@ -177,4 +177,287 @@ Alpine.data('perspectiveCarousel', (options = {}) => ({
     }
 }));
 
+// Trainer schedule participant picker (supports multi-member selection + batch NIK lookup & verification)
+Alpine.data('trainerSchedulePicker', (config = {}) => ({
+    tipe: config.initialTipe || 'offline',
+    supportsAllScope: Boolean(config.supportsAllScope),
+    inviteScope: config.supportsAllScope ? (config.initialInviteScope || 'selected') : 'selected',
+    allInviteMembers: [],
+    memberById: new Map(),
+    selectedMemberIds: Array.isArray(config.initialSelectedIds) ? config.initialSelectedIds.map(Number) : [],
+    selectedMap: {},
+    lookupUrl: config.lookupUrl || '',
+
+    // Filter & windowed rendering state
+    filterName: '',
+    filterRegDateFrom: '',
+    filterRegDateTo: '',
+    filterCodeReff: '',
+    displayLimit: 25,
+
+    // Batch NIK lookup & verification state
+    nikInput: '',
+    nikLoading: false,
+    nikError: '',
+    nikResult: null,
+    nikCheckedIds: [],
+    nikDecision: null, // null | 'confirmed'
+    lastLookedUpRaw: '',
+    confirmedNikMap: {}, // { [userId]: nikString }
+
+    init() {
+        const rawMembers = Array.isArray(config.members) ? config.members : [];
+        this.allInviteMembers = rawMembers.map((m) => this.normalizeMember(m));
+        this.memberById = new Map(this.allInviteMembers.map((m) => [m.id, m]));
+        this.rebuildSelectedMap();
+    },
+
+    normalizeMember(m) {
+        const id = Number(m.id);
+        const name = String(m.name || '');
+        const email = String(m.email || '');
+        const codeReff = String(m.code_reff || '');
+        return {
+            id,
+            name,
+            email,
+            code_reff: codeReff,
+            registered_date: String(m.registered_date || ''),
+            registered_label: String(m.registered_label || '-'),
+            nameLower: name.toLowerCase(),
+            emailLower: email.toLowerCase(),
+            codeReffUpper: codeReff.toUpperCase(),
+        };
+    },
+
+    rebuildSelectedMap() {
+        const nextMap = {};
+        for (const id of this.selectedMemberIds) {
+            nextMap[Number(id)] = true;
+        }
+        this.selectedMap = nextMap;
+    },
+
+    resetDisplayLimit() {
+        this.displayLimit = 25;
+    },
+
+    showMoreMembers() {
+        this.displayLimit += 30;
+    },
+
+    get filteredInviteMembers() {
+        const q = this.filterName.trim().toLowerCase();
+        const dFrom = this.filterRegDateFrom;
+        const dTo = this.filterRegDateTo;
+        const reff = this.filterCodeReff;
+        const reffUpper = reff ? reff.toUpperCase() : '';
+
+        if (!q && !dFrom && !dTo && !reff) {
+            return this.allInviteMembers;
+        }
+
+        return this.allInviteMembers.filter((m) => {
+            if (q && !m.nameLower.includes(q) && !m.emailLower.includes(q)) {
+                return false;
+            }
+            if (dFrom && (!m.registered_date || m.registered_date < dFrom)) {
+                return false;
+            }
+            if (dTo && (!m.registered_date || m.registered_date > dTo)) {
+                return false;
+            }
+            if (reff === '__empty__' && m.code_reff !== '') {
+                return false;
+            }
+            if (reff && reff !== '__empty__' && m.codeReffUpper !== reffUpper) {
+                return false;
+            }
+            return true;
+        });
+    },
+
+    get visibleInviteMembers() {
+        const list = this.filteredInviteMembers;
+        return list.length > this.displayLimit ? list.slice(0, this.displayLimit) : list;
+    },
+
+    get hasMoreInviteMembers() {
+        return this.filteredInviteMembers.length > this.displayLimit;
+    },
+
+    get visibleSelectedSummaries() {
+        const slice = this.selectedMemberIds.slice(0, 12);
+        return slice.map((id) => {
+            const numId = Number(id);
+            const found = this.memberById.get(numId);
+            return {
+                id: numId,
+                name: found ? found.name : `Peserta #${numId}`,
+                nik: this.confirmedNikMap[numId] || '',
+            };
+        });
+    },
+
+    get extraSelectedCount() {
+        return Math.max(0, this.selectedMemberIds.length - 12);
+    },
+
+    get hasPendingNikCheck() {
+        if (this.supportsAllScope && this.inviteScope !== 'selected') {
+            return false;
+        }
+        const trimmed = this.nikInput.trim();
+        if (trimmed !== '' && trimmed !== this.lastLookedUpRaw) {
+            return true;
+        }
+        return this.nikResult !== null && this.nikDecision !== 'confirmed';
+    },
+
+    get isSubmitBlocked() {
+        const needsSpecific = !this.supportsAllScope || this.inviteScope === 'selected';
+        if (needsSpecific && this.selectedMemberIds.length === 0) {
+            return true;
+        }
+        return this.hasPendingNikCheck;
+    },
+
+    onNikInputChange() {
+        if (this.nikInput.trim() !== this.lastLookedUpRaw) {
+            this.nikDecision = null;
+        }
+    },
+
+    toggleInviteMember(id) {
+        const numId = Number(id);
+        if (this.selectedMap[numId]) {
+            this.selectedMemberIds = this.selectedMemberIds.filter((item) => item !== numId);
+            const nextMap = { ...this.selectedMap };
+            delete nextMap[numId];
+            this.selectedMap = nextMap;
+        } else {
+            this.selectedMemberIds = [...this.selectedMemberIds, numId];
+            this.selectedMap = { ...this.selectedMap, [numId]: true };
+        }
+    },
+
+    toggleNikMatchedRow(id) {
+        const numId = Number(id);
+        if (this.nikCheckedIds.includes(numId)) {
+            this.nikCheckedIds = this.nikCheckedIds.filter((item) => item !== numId);
+        } else {
+            this.nikCheckedIds = [...this.nikCheckedIds, numId];
+        }
+        if (this.nikDecision === 'confirmed') {
+            this.nikDecision = null;
+        }
+    },
+
+    selectFilteredMembers() {
+        const merged = new Set([...this.selectedMemberIds, ...this.filteredInviteMembers.map((m) => m.id)]);
+        this.selectedMemberIds = Array.from(merged);
+        this.rebuildSelectedMap();
+    },
+
+    clearSelectedMembers() {
+        this.selectedMemberIds = [];
+        this.selectedMap = {};
+    },
+
+    resetInviteFilters() {
+        this.filterName = '';
+        this.filterRegDateFrom = '';
+        this.filterRegDateTo = '';
+        this.filterCodeReff = '';
+        this.displayLimit = 25;
+    },
+
+    async fetchMembersByNik() {
+        const raw = this.nikInput.trim();
+        this.nikError = '';
+
+        if (!raw) {
+            this.nikError = 'Masukkan minimal 1 NIK peserta terlebih dahulu.';
+            return;
+        }
+
+        if (!this.lookupUrl) {
+            this.nikError = 'Endpoint pengecekan NIK tidak tersedia.';
+            return;
+        }
+
+        this.nikLoading = true;
+        this.nikDecision = null;
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(this.lookupUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ niks: raw }),
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                this.nikError = data.message || 'Gagal mengambil data NIK peserta.';
+                this.nikResult = null;
+                this.nikCheckedIds = [];
+                return;
+            }
+
+            this.nikResult = data;
+            this.lastLookedUpRaw = raw;
+            this.nikCheckedIds = (data.matched || []).map((row) => Number(row.id));
+
+            for (const row of (data.matched || [])) {
+                const numId = Number(row.id);
+                if (!this.memberById.has(numId)) {
+                    const normalized = this.normalizeMember(row);
+                    this.allInviteMembers.push(normalized);
+                    this.memberById.set(numId, normalized);
+                }
+            }
+        } catch (err) {
+            this.nikError = 'Terjadi gangguan jaringan saat mengambil data NIK.';
+            this.nikResult = null;
+            this.nikCheckedIds = [];
+        } finally {
+            this.nikLoading = false;
+        }
+    },
+
+    confirmNikSelection() {
+        if (!this.nikResult || this.nikCheckedIds.length === 0) {
+            this.nikError = 'Pilih minimal 1 peserta dari hasil pencarian NIK untuk melanjutkan.';
+            return;
+        }
+        this.nikError = '';
+
+        for (const row of (this.nikResult.matched || [])) {
+            const id = Number(row.id);
+            if (this.nikCheckedIds.includes(id)) {
+                this.confirmedNikMap[id] = row.nik;
+            }
+        }
+
+        const merged = new Set([...this.selectedMemberIds, ...this.nikCheckedIds.map(Number)]);
+        this.selectedMemberIds = Array.from(merged);
+        this.rebuildSelectedMap();
+        this.nikDecision = 'confirmed';
+    },
+
+    cancelNikLookup() {
+        this.nikInput = '';
+        this.nikError = '';
+        this.nikResult = null;
+        this.nikCheckedIds = [];
+        this.nikDecision = null;
+        this.lastLookedUpRaw = '';
+    },
+}));
+
 Alpine.start();

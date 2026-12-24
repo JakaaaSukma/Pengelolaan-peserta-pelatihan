@@ -7,7 +7,6 @@
             'code_reff' => (string) ($m->profile?->code_reff ?? ''),
             'registered_date' => $m->created_at?->format('Y-m-d') ?? '',
             'registered_label' => $m->created_at?->format('d M Y') ?? '-',
-            'jurusan' => (string) ($m->profile?->jurusan ?? 'Peserta'),
         ])->values()->all();
     @endphp
 
@@ -129,73 +128,21 @@
 
         <!-- Create Training Modal -->
         <div x-show="showCreateModal"
-             x-transition:enter="transition ease-swiss duration-200"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition ease-swiss duration-120"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
+             x-transition.opacity.duration.150ms
              style="display: none;"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
              role="dialog"
              aria-modal="true"
              aria-label="Buat Jadwal Pelatihan Baru">
             <div @click.outside="showCreateModal = false" class="w-full max-w-2xl swiss-modal p-6 max-h-[90vh] overflow-y-auto"
-                 x-data="{
-                    tipe: '{{ old('tipe', 'offline') }}',
-                    inviteScope: '{{ old('invite_scope', 'selected') }}',
-                    allInviteMembers: @js($inviteCatalog),
-                    selectedMemberIds: @js(array_map('intval', old('member_ids', []))),
-                    filterName: '',
-                    filterRegDateFrom: '',
-                    filterRegDateTo: '',
-                    filterCodeReff: '',
-                    get filteredInviteMembers() {
-                        const q = this.filterName.trim().toLowerCase();
-                        const dFrom = this.filterRegDateFrom;
-                        const dTo = this.filterRegDateTo;
-                        const reff = this.filterCodeReff;
-
-                        return this.allInviteMembers.filter((m) => {
-                            if (q && !m.name.toLowerCase().includes(q) && !m.email.toLowerCase().includes(q)) {
-                                return false;
-                            }
-                            if (dFrom && (!m.registered_date || m.registered_date < dFrom)) {
-                                return false;
-                            }
-                            if (dTo && (!m.registered_date || m.registered_date > dTo)) {
-                                return false;
-                            }
-                            if (reff === '__empty__' && m.code_reff !== '') {
-                                return false;
-                            }
-                            if (reff && reff !== '__empty__' && m.code_reff.toUpperCase() !== reff.toUpperCase()) {
-                                return false;
-                            }
-                            return true;
-                        });
-                    },
-                    toggleInviteMember(id) {
-                        if (this.selectedMemberIds.includes(id)) {
-                            this.selectedMemberIds = this.selectedMemberIds.filter((item) => item !== id);
-                        } else {
-                            this.selectedMemberIds = [...this.selectedMemberIds, id];
-                        }
-                    },
-                    selectFilteredMembers() {
-                        const merged = new Set([...this.selectedMemberIds, ...this.filteredInviteMembers.map((m) => m.id)]);
-                        this.selectedMemberIds = Array.from(merged);
-                    },
-                    clearSelectedMembers() {
-                        this.selectedMemberIds = [];
-                    },
-                    resetInviteFilters() {
-                        this.filterName = '';
-                        this.filterRegDateFrom = '';
-                        this.filterRegDateTo = '';
-                        this.filterCodeReff = '';
-                    }
-                 }">
+                 x-data="trainerSchedulePicker({
+                    initialTipe: '{{ old('tipe', 'offline') }}',
+                    supportsAllScope: true,
+                    initialInviteScope: '{{ old('invite_scope', 'selected') }}',
+                    members: @js($inviteCatalog),
+                    initialSelectedIds: @js(array_map('intval', old('member_ids', []))),
+                    lookupUrl: '{{ route('trainer.members.lookup-nik') }}'
+                 })">
                 <div class="flex items-center justify-between pb-3 border-b border-rule-subtle mb-4">
                     <h3 class="font-headline text-base font-bold text-ink">Buat Jadwal Pelatihan Baru</h3>
                     <button type="button" @click="showCreateModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors" aria-label="Tutup">
@@ -285,139 +232,21 @@
                                class="w-full swiss-input uppercase font-mono">
                     </div>
 
-                    <!-- Peserta yang Diundang (Pilih Member Spesifik / Filter Nama, Tgl Daftar, Code Reff) -->
-                    <div class="p-4 rounded-2xl bg-surface-subtle/50 border border-rule space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <span class="block text-xs font-bold text-ink">Peserta yang Diundang *</span>
-                                <span class="text-[11px] text-ink-muted">Hanya peserta terundang yang melihat sesi ini &amp; menerima notifikasi email.</span>
-                            </div>
-                            <span x-show="inviteScope === 'selected'"
-                                  class="px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent-text border border-accent/25 font-mono text-[11px] font-bold"
-                                  x-text="`${selectedMemberIds.length} Terundang`"></span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <label class="p-3 rounded-xl border cursor-pointer transition-colors text-xs"
-                                   :class="inviteScope === 'selected' ? 'border-accent bg-accent-subtle/40 text-ink' : 'border-rule bg-surface-elevated text-ink-secondary'">
-                                <input type="radio" name="invite_scope" value="selected" x-model="inviteScope" class="sr-only">
-                                <span class="font-bold block">Pilih Peserta Tertentu</span>
-                                <span class="text-[11px] text-ink-muted mt-0.5 block">Saring berdasarkan nama, tgl daftar, atau code reff</span>
-                            </label>
-
-                            <label class="p-3 rounded-xl border cursor-pointer transition-colors text-xs"
-                                   :class="inviteScope === 'all' ? 'border-accent bg-accent-subtle/40 text-ink' : 'border-rule bg-surface-elevated text-ink-secondary'">
-                                <input type="radio" name="invite_scope" value="all" x-model="inviteScope" class="sr-only">
-                                <span class="font-bold block">Semua Peserta Aktif</span>
-                                <span class="text-[11px] text-ink-muted mt-0.5 block">Undang seluruh member yang sudah onboarding</span>
-                            </label>
-                        </div>
-
-                        <div x-show="inviteScope === 'selected'" class="space-y-3 pt-1">
-                            <!-- Filter Peserta: Nama, Tanggal Daftar (Dari - Sampai), Code Reff -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div class="sm:col-span-2">
-                                    <label for="invite_filter_name" class="block text-[11px] font-semibold text-ink-muted mb-1">Cari Nama / Email</label>
-                                    <input type="text"
-                                           id="invite_filter_name"
-                                           x-model="filterName"
-                                           placeholder="Ketik nama atau email peserta..."
-                                           class="w-full swiss-input py-2 px-3 text-xs">
-                                </div>
-
-                                <div>
-                                    <label for="invite_filter_date_from" class="block text-[11px] font-semibold text-ink-muted mb-1">Tgl Daftar Dari</label>
-                                    <input type="date"
-                                           id="invite_filter_date_from"
-                                           x-model="filterRegDateFrom"
-                                           class="w-full swiss-input py-2 px-3 text-xs font-mono">
-                                </div>
-
-                                <div>
-                                    <label for="invite_filter_date_to" class="block text-[11px] font-semibold text-ink-muted mb-1">Tgl Daftar Sampai</label>
-                                    <input type="date"
-                                           id="invite_filter_date_to"
-                                           x-model="filterRegDateTo"
-                                           class="w-full swiss-input py-2 px-3 text-xs font-mono">
-                                </div>
-
-                                <div class="sm:col-span-2">
-                                    <label for="invite_filter_code_reff" class="block text-[11px] font-semibold text-ink-muted mb-1">Filter Code Reff</label>
-                                    <select id="invite_filter_code_reff" x-model="filterCodeReff" class="w-full swiss-input py-2 px-3 text-xs font-mono">
-                                        <option value="">Semua Code Reff</option>
-                                        <option value="__empty__">Belum Ada Code Reff</option>
-                                        @foreach($codeReffOptions as $reff)
-                                            <option value="{{ $reff }}">{{ $reff }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                <span class="text-ink-muted">
-                                    Menampilkan <strong class="font-mono text-ink" x-text="filteredInviteMembers.length"></strong> dari {{ count($inviteCatalog) }} member
-                                </span>
-                                <div class="flex flex-wrap items-center gap-2.5">
-                                    <button type="button" @click="selectFilteredMembers()" class="font-semibold text-accent-text hover:underline">
-                                        Pilih Semua Hasil Filter
-                                    </button>
-                                    <span class="text-ink-muted">/</span>
-                                    <button type="button" @click="clearSelectedMembers()" class="font-medium text-ink-muted hover:text-ink">
-                                        Kosongkan
-                                    </button>
-                                    <template x-if="filterName || filterRegDateFrom || filterRegDateTo || filterCodeReff">
-                                        <span>
-                                            <span class="text-ink-muted">/</span>
-                                            <button type="button" @click="resetInviteFilters()" class="font-medium text-ink-muted hover:text-ink">Reset Filter</button>
-                                        </span>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <div class="max-h-48 overflow-y-auto rounded-xl border border-rule divide-y divide-rule-subtle bg-surface-elevated" data-testid="invite-members-list">
-                                <template x-for="m in filteredInviteMembers" :key="'inv-' + m.id">
-                                    <label class="px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-surface-subtle transition-colors text-xs">
-                                        <span class="flex items-center gap-2.5 min-w-0">
-                                            <input type="checkbox"
-                                                   :value="m.id"
-                                                   :checked="selectedMemberIds.includes(m.id)"
-                                                   @change="toggleInviteMember(m.id)"
-                                                   class="w-4 h-4 rounded border-rule text-accent focus:ring-accent shrink-0">
-                                            <span class="min-w-0">
-                                                <span class="font-semibold text-ink block truncate" x-text="m.name"></span>
-                                                <span class="font-mono text-[10px] text-ink-muted block truncate" x-text="m.email"></span>
-                                            </span>
-                                        </span>
-                                        <span class="text-right shrink-0 space-y-0.5">
-                                            <span x-show="m.code_reff"
-                                                  style="display: none;"
-                                                  class="inline-block px-1.5 py-0.5 rounded bg-accent-subtle text-accent-text font-mono text-[10px] font-bold"
-                                                  x-text="m.code_reff"></span>
-                                            <span class="block font-mono text-[10px] text-ink-muted" x-text="`Daftar: ${m.registered_label}`"></span>
-                                        </span>
-                                    </label>
-                                </template>
-                                <div x-show="filteredInviteMembers.length === 0" class="px-4 py-5 text-center text-xs text-ink-muted">
-                                    Tidak ada peserta yang cocok dengan filter nama / tanggal daftar / code reff.
-                                </div>
-                            </div>
-
-                            <template x-if="inviteScope === 'selected'">
-                                <div>
-                                    <template x-for="id in selectedMemberIds" :key="'hinv-' + id">
-                                        <input type="hidden" name="member_ids[]" :value="id">
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
+                    <!-- Peserta yang Diundang (NIK Batch Lookup + Filter Daftar) -->
+                    <x-trainer.member-invite-picker
+                        prefix="invite"
+                        :supports-all-scope="true"
+                        :code-reff-options="$codeReffOptions"
+                        :total-count="count($inviteCatalog)"
+                        heading="Peserta yang Diundang *"
+                        subtitle="Hanya peserta terundang yang melihat sesi ini & menerima notifikasi email. Bisa input 1 atau banyak NIK sekaligus." />
 
                     <div class="flex justify-end gap-3 pt-4 border-t border-rule-subtle">
                         <button type="button" @click="showCreateModal = false" class="min-h-[40px] px-4 py-2 swiss-btn-secondary text-xs">
                             Batal
                         </button>
                         <button type="submit"
-                                :disabled="inviteScope === 'selected' && selectedMemberIds.length === 0"
+                                :disabled="isSubmitBlocked"
                                 class="min-h-[40px] px-5 py-2 swiss-btn-primary text-xs disabled:opacity-50 disabled:cursor-not-allowed">
                             Simpan &amp; Bagikan
                         </button>

@@ -3,18 +3,16 @@
 namespace App\Http\Controllers\Trainer;
 
 use App\Http\Controllers\Controller;
-use App\Mail\TrainingScheduleNotificationMail;
 use App\Models\Notification;
 use App\Models\Training;
 use App\Models\TrainingAttendance;
 use App\Models\User;
 use App\Services\MemberDirectoryFilter;
+use App\Services\TrainingReminderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class TrainingController extends Controller
 {
@@ -35,7 +33,7 @@ class TrainingController extends Controller
         }
 
         $inviteMembers = User::where('role', 'member')
-            ->with('profile:id,user_id,code_reff,tahap_saat_ini,jurusan')
+            ->with('profile:id,user_id,code_reff')
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'created_at']);
         $codeReffOptions = MemberDirectoryFilter::codeReffOptions();
@@ -146,10 +144,17 @@ class TrainingController extends Controller
             ]);
         }
 
-        $this->sendTrainingEmailNotifications($training, $members, false);
+        $reminderService = app(TrainingReminderService::class);
+        $mailResult = $reminderService->sendScheduleEmails($training, $members, false);
 
-        return redirect()->route('trainer.trainings.index')
+        $redirect = redirect()->route('trainer.trainings.index')
             ->with('success', 'Jadwal pelatihan ' . $training->display_code . ' berhasil ditambahkan untuk ' . $members->count() . ' peserta terundang.');
+
+        if ($mailResult['failed'] > 0) {
+            $redirect->with('warning', $this->formatMailFailureWarning($mailResult));
+        }
+
+        return $redirect;
     }
 
     public function show(Training $training): View
@@ -204,11 +209,41 @@ class TrainingController extends Controller
                 ]);
             }
 
-            $this->sendTrainingEmailNotifications($training, $members, true);
+            $mailResult = app(TrainingReminderService::class)->sendScheduleEmails($training, $members, true);
+
+            $redirect = redirect()->route('trainer.trainings.index')
+                ->with('success', 'Data pelatihan berhasil diperbarui.');
+
+            if ($mailResult['failed'] > 0) {
+                $redirect->with('warning', $this->formatMailFailureWarning($mailResult));
+            }
+
+            return $redirect;
         }
 
         return redirect()->route('trainer.trainings.index')
             ->with('success', 'Data pelatihan berhasil diperbarui.');
+    }
+
+    public function sendReminder(Training $training, TrainingReminderService $reminderService): RedirectResponse
+    {
+        $result = $reminderService->sendReminderForTraining($training, true);
+
+        if ($result['total_members'] === 0) {
+            return back()->with('warning', 'Belum ada peserta yang memenuhi syarat atau terdaftar pada sesi pelatihan ini.');
+        }
+
+        if ($result['failed'] > 0 && $result['sent'] === 0) {
+            return back()->with('error', 'Gagal mengirim reminder email ke peserta: ' . ($result['last_error'] ?? 'Periksa konfigurasi SMTP .env dan jalankan php artisan config:clear.'));
+        }
+
+        $redirect = back()->with('success', 'Reminder jadwal pelatihan ' . $training->display_code . ' berhasil dikirim ke ' . $result['sent'] . ' peserta melalui email & notifikasi aplikasi.');
+
+        if ($result['failed'] > 0) {
+            $redirect->with('warning', $this->formatMailFailureWarning($result));
+        }
+
+        return $redirect;
     }
 
     public function destroy(Training $training): RedirectResponse
@@ -289,39 +324,17 @@ class TrainingController extends Controller
     }
 
     /**
-     * Gather deduplicated valid linked emails for a member (account email + active profile email).
+     * Format a trainer-friendly warning when SMTP delivery fails or is partially blocked.
      *
-     * @return array<int, string>
+     * @param  array{sent: int, failed: int, skipped_no_email: int, last_error: ?string}  $result
      */
-    private function resolveLinkedEmails(User $member): array
+    private function formatMailFailureWarning(array $result): string
     {
-        return collect([$member->email, $member->profile?->email_aktif])
-            ->filter(fn ($email) => filled($email) && filter_var($email, FILTER_VALIDATE_EMAIL))
-            ->map(fn ($email) => strtolower(trim((string) $email)))
-            ->unique()
-            ->values()
-            ->all();
-    }
+        $detail = $result['last_error']
+            ? ' (' . $result['last_error'] . ')'
+            : '';
 
-    /**
-     * Send training schedule email notifications to each participant's linked email(s).
-     */
-    private function sendTrainingEmailNotifications(Training $training, iterable $members, bool $isUpdate = false): void
-    {
-        foreach ($members as $member) {
-            $emails = $this->resolveLinkedEmails($member);
-            if (empty($emails)) {
-                continue;
-            }
-
-            try {
-                Mail::to($emails)->send(new TrainingScheduleNotificationMail($training, $member, $isUpdate));
-            } catch (TransportExceptionInterface $e) {
-                report($e);
-                break;
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
+        return 'Pengiriman email gagal ke ' . $result['failed'] . ' peserta' . $detail
+            . '. Pastikan MAIL_MAILER=smtp, konfigurasi SMTP di .env benar, dan jalankan php artisan config:clear pada server.';
     }
 }

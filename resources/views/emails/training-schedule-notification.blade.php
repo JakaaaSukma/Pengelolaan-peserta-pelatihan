@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $isUpdate ? 'Pembaruan Jadwal Pelatihan' : 'Jadwal Pelatihan Baru' }}</title>
+    <title>{{ ($isReminder ?? false) ? 'Reminder Jadwal Pelatihan' : ($isUpdate ? 'Pembaruan Jadwal Pelatihan' : 'Jadwal Pelatihan Baru') }}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f5f5f4;padding:32px 16px;">
@@ -16,7 +16,13 @@
                                 {{ config('app.name', 'TalentTrack') }} · {{ $training->tipe === 'online' ? 'Pelatihan Online' : 'Pelatihan Offline' }} · {{ $training->display_code }}
                             </div>
                             <h1 style="margin:0;font-size:20px;line-height:1.35;font-weight:700;color:#1c1917;">
-                                {{ $isUpdate ? 'Pembaruan Jadwal Pelatihan' : 'Jadwal Pelatihan Baru Telah Tersedia' }}
+                                @if($isReminder ?? false)
+                                    Pengingat Jadwal Pelatihan
+                                @elseif($isUpdate)
+                                    Pembaruan Jadwal Pelatihan
+                                @else
+                                    Jadwal Pelatihan Baru Telah Tersedia
+                                @endif
                             </h1>
                         </td>
                     </tr>
@@ -27,9 +33,13 @@
                                 Halo <strong style="color:#1c1917;">{{ $member->name }}</strong>,
                             </p>
                             <p style="margin:0 0 20px 0;">
-                                {{ $isUpdate
-                                    ? 'Trainer telah memperbarui detail jadwal pelatihan berikut. Mohon perhatikan perubahan waktu atau lokasi pelaksanaan:'
-                                    : 'Trainer telah menambahkan jadwal pelatihan baru untuk Anda ikuti. Berikut rincian pelaksanaannya:' }}
+                                @if($isReminder ?? false)
+                                    Ini adalah pengingat untuk jadwal pelatihan berikut yang akan segera dilaksanakan. Mohon pastikan kehadiran Anda tepat waktu:
+                                @elseif($isUpdate)
+                                    Trainer telah memperbarui detail jadwal pelatihan berikut. Mohon perhatikan perubahan waktu atau lokasi pelaksanaan:
+                                @else
+                                    Trainer telah menambahkan jadwal pelatihan baru untuk Anda ikuti. Berikut rincian pelaksanaannya:
+                                @endif
                             </p>
 
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:16px 20px;margin-bottom:20px;">

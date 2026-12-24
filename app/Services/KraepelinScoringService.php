@@ -216,11 +216,17 @@ class KraepelinScoringService
             ];
         }
 
-        if ($profile && filled($profile->universitas)) {
+        $edu = mb_strtoupper((string) ($profile?->pendidikan_terakhir ?? ''));
+        if (($profile && filled($profile->universitas)) || preg_match('/\b(S1|S2|S3|D3|D4|DIPLOMA|SARJANA|UNIVERSITAS)\b/', $edu)) {
             return ['panker' => 7, 'janker' => 5, 'hanker' => 6, 'tianker' => 8];
         }
 
-        $jurusan = mb_strtoupper((string) ($profile?->jurusan_sma ?? $profile?->pendidikan_terakhir ?? ''));
+        $jurusan = mb_strtoupper(trim(implode(' ', array_filter([
+            $edu,
+            $profile?->jurusan,
+            $profile?->jurusan_sma,
+            $profile?->nama_sekolah,
+        ]))));
         if (str_contains($jurusan, 'STM') || str_contains($jurusan, 'SMK') || str_contains($jurusan, 'TEKNIK')) {
             return ['panker' => 2, 'janker' => 2, 'hanker' => 2, 'tianker' => 2];
         }

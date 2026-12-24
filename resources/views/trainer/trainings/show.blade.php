@@ -36,11 +36,27 @@
                 </div>
             </div>
 
-            <div class="p-5 rounded-2xl bg-surface-subtle border border-rule text-center shrink-0 min-w-[140px]">
-                <span class="font-mono text-3xl font-bold tabular-nums text-ink block">
-                    {{ $training->attendances->count() }}
-                </span>
-                <span class="text-xs text-ink-muted font-medium mt-1 block">Total Peserta</span>
+            <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+                <div class="p-5 rounded-2xl bg-surface-subtle border border-rule text-center min-w-[140px]">
+                    <span class="font-mono text-3xl font-bold tabular-nums text-ink block">
+                        {{ $training->attendances->count() }}
+                    </span>
+                    <span class="text-xs text-ink-muted font-medium mt-1 block">Total Peserta</span>
+                </div>
+
+                <form action="{{ route('trainer.trainings.reminder', $training->id) }}" method="POST" class="flex flex-col items-stretch lg:items-end gap-1">
+                    @csrf
+                    <button type="submit"
+                            class="min-h-[42px] px-4 py-2 swiss-btn-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">forward_to_inbox</span>
+                        <span>Kirim Reminder Email</span>
+                    </button>
+                    @if($training->reminder_sent_at)
+                        <span class="text-[11px] font-mono text-ink-muted">
+                            Terakhir dikirim: {{ $training->reminder_sent_at->format('d M Y H:i') }}
+                        </span>
+                    @endif
+                </form>
             </div>
         </div>
 

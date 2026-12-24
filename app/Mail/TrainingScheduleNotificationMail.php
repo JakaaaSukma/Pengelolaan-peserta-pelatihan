@@ -17,14 +17,19 @@ class TrainingScheduleNotificationMail extends Mailable
     public function __construct(
         public Training $training,
         public User $member,
-        public bool $isUpdate = false
+        public bool $isUpdate = false,
+        public bool $isReminder = false
     ) {
     }
 
     public function envelope(): Envelope
     {
         $typeLabel = $this->training->tipe === 'online' ? 'Online' : 'Offline';
-        $prefix = $this->isUpdate ? 'Pembaruan Jadwal ' : 'Jadwal Pelatihan ';
+        $prefix = match (true) {
+            $this->isReminder => 'Reminder Jadwal ',
+            $this->isUpdate => 'Pembaruan Jadwal ',
+            default => 'Jadwal Pelatihan ',
+        };
 
         return new Envelope(
             subject: '[' . $prefix . $this->training->display_code . '] ' . $this->training->judul . ' (' . $typeLabel . ')',
@@ -39,6 +44,7 @@ class TrainingScheduleNotificationMail extends Mailable
                 'training' => $this->training,
                 'member' => $this->member,
                 'isUpdate' => $this->isUpdate,
+                'isReminder' => $this->isReminder,
                 'scheduleUrl' => route('member.jadwal-pelatihan'),
             ],
         );

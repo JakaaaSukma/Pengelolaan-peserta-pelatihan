@@ -155,11 +155,28 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="pendidikan_terakhir" class="block text-xs font-semibold text-ink-secondary mb-1.5">Pendidikan Terakhir</label>
-                                <input type="text" name="pendidikan_terakhir" id="pendidikan_terakhir" value="{{ old('pendidikan_terakhir', $profile?->pendidikan_terakhir) }}" class="w-full swiss-input">
+                                <select name="pendidikan_terakhir" id="pendidikan_terakhir" class="w-full swiss-input">
+                                    <option value="">-- Pilih Jenjang --</option>
+                                    @php $currentEdu = old('pendidikan_terakhir', $profile?->pendidikan_terakhir); @endphp
+                                    @foreach(\App\Models\MemberProfile::EDUCATION_LEVELS as $eduKey => $eduLabel)
+                                        <option value="{{ $eduKey }}" {{ $currentEdu === $eduKey ? 'selected' : '' }}>{{ $eduLabel }}</option>
+                                    @endforeach
+                                    @if(filled($currentEdu) && !array_key_exists($currentEdu, \App\Models\MemberProfile::EDUCATION_LEVELS))
+                                        <option value="{{ $currentEdu }}" selected>{{ $currentEdu }}</option>
+                                    @endif
+                                </select>
+                            </div>
+                            <div>
+                                <label for="nama_sekolah" class="block text-xs font-semibold text-ink-secondary mb-1.5">Nama Sekolah / Kampus</label>
+                                <input type="text" name="nama_sekolah" id="nama_sekolah" value="{{ old('nama_sekolah', $profile?->nama_sekolah ?? $profile?->universitas ?? $profile?->sekolah_sma) }}" class="w-full swiss-input uppercase">
                             </div>
                             <div>
                                 <label for="jurusan" class="block text-xs font-semibold text-ink-secondary mb-1.5">Jurusan / Program Studi</label>
-                                <input type="text" name="jurusan" id="jurusan" value="{{ old('jurusan', $profile?->jurusan) }}" class="w-full swiss-input">
+                                <input type="text" name="jurusan" id="jurusan" value="{{ old('jurusan', $profile?->jurusan ?? $profile?->jurusan_sma) }}" class="w-full swiss-input">
+                            </div>
+                            <div>
+                                <label for="tahun_lulus" class="block text-xs font-semibold text-ink-secondary mb-1.5">Tahun Lulus</label>
+                                <input type="number" name="tahun_lulus" id="tahun_lulus" min="1960" max="{{ (int) date('Y') + 1 }}" step="1" inputmode="numeric" value="{{ old('tahun_lulus', $profile?->tahun_lulus) }}" placeholder="Contoh: 2021" class="w-full swiss-input font-mono tabular-nums">
                             </div>
                         </div>
 

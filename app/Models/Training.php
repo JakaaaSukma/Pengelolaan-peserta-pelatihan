@@ -32,6 +32,7 @@ class Training extends Model
         'attendance_code_hash',
         'attendance_code_hint',
         'attendance_code_updated_at',
+        'reminder_sent_at',
     ];
 
     protected $hidden = [
@@ -43,6 +44,7 @@ class Training extends Model
         'is_invite_only' => 'boolean',
         'tanggal' => 'date',
         'attendance_code_updated_at' => 'datetime',
+        'reminder_sent_at' => 'datetime',
     ];
 
     public function scopeVisibleToMember($query, User $member)

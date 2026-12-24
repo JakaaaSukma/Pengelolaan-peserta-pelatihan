@@ -60,7 +60,7 @@
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="w-6 h-6 rounded-lg bg-accent-subtle text-accent-text font-mono text-xs font-bold flex items-center justify-center shrink-0">4</span>
-                            <span>Terdapat <strong class="text-ink" x-text="config.jumlahLajur + ' lajur'">50 lajur</strong> dengan waktu <strong class="text-ink" x-text="config.intervalDetik + ' detik'">15 detik</strong> per lajur (total <strong class="text-ink" x-text="config.durasiTotalMenit.toString().replace('.', ',') + ' menit'">12,5 menit</strong> tanpa jeda). Sistem otomatis pindah lajur setiap <span x-text="config.intervalDetik">15</span> detik.</span>
+                            <span>Terdapat <strong class="text-ink" x-text="config.jumlahLajur + ' lajur'">50 lajur</strong> dengan waktu <strong class="text-ink" x-text="config.intervalDetik + ' detik'">15 detik</strong> per lajur (total <strong class="text-ink" x-text="config.durasiTotalMenit.toString().replace('.', ',') + ' menit'">12,5 menit</strong> waktu kerja). Setiap perpindahan lajur terdapat <strong class="text-ink" x-text="config.jedaPerpindahanDetik + ' detik jeda'">1 detik jeda</strong> agar tidak salah input.</span>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="w-6 h-6 rounded-lg bg-accent-subtle text-accent-text font-mono text-xs font-bold flex items-center justify-center shrink-0">5</span>
@@ -248,6 +248,14 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
+                    <div x-show="isTransitionPause"
+                         style="display: none;"
+                         class="px-3.5 py-2 rounded-xl bg-status-warning-subtle border border-status-warning/50 text-status-warning text-xs font-bold flex items-center gap-1.5 animate-pulse"
+                         data-testid="kraepelin-transition-pause-badge">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span>
+                        <span>Pindah Lajur · Jeda <span x-text="config.jedaPerpindahanDetik">1</span>d</span>
+                    </div>
+
                     <div class="px-3.5 py-2 rounded-xl border text-xs font-mono font-bold tabular-nums flex items-center gap-1.5"
                          :class="colRemainingSec <= 3 ? 'bg-status-danger-subtle border-status-danger/40 text-status-danger' : 'bg-accent-subtle border-accent/30 text-accent-text'">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">hourglass_bottom</span>
@@ -270,11 +278,18 @@
                 <!-- Active Column Workspace (Bottom-to-top, non-interactive) -->
                 <div class="lg:col-span-7 swiss-panel border-t-2 border-t-accent p-5 sm:p-6 space-y-3 pointer-events-none select-none">
                     <div class="flex items-center justify-between text-xs pb-2 border-b border-rule-subtle">
-                        <span class="text-ink-muted">Kerjakan dari bawah ke atas (tanpa jeda)</span>
+                        <span class="text-ink-muted" x-text="isTransitionPause ? `Pindah ke Lajur ${currentCol + 1} (jeda ${config.jedaPerpindahanDetik} detik)...` : `Kerjakan dari bawah ke atas (jeda ${config.jedaPerpindahanDetik}d tiap pindah lajur)`">Kerjakan dari bawah ke atas</span>
                         <span class="font-mono font-semibold text-ink tabular-nums" x-text="`Terisi: ${totalAnsweredInTest}`"></span>
                     </div>
 
-                    <div class="min-h-[380px] sm:min-h-[410px] overflow-hidden px-4 py-6 rounded-2xl bg-surface-subtle/60 border border-rule flex items-center justify-center" data-testid="kraepelin-column-viewport">
+                    <div class="relative min-h-[380px] sm:min-h-[410px] overflow-hidden px-4 py-6 rounded-2xl bg-surface-subtle/60 border flex items-center justify-center transition-colors"
+                         :class="isTransitionPause ? 'border-status-warning/60' : 'border-rule'"
+                         data-testid="kraepelin-column-viewport">
+                        <div x-show="isTransitionPause"
+                             style="display: none;"
+                             class="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-surface-elevated border border-status-warning/50 text-status-warning text-[11px] font-bold shadow-subtle whitespace-nowrap">
+                            Pindah Lajur! Jeda <span x-text="config.jedaPerpindahanDetik">1</span> detik... siap di angka bawah
+                        </div>
                         <template x-if="lajur[currentCol]">
                             <div class="inline-flex flex-col-reverse items-center gap-1">
                                 <template x-for="idx in visibleIndices(lajur[currentCol].angka.length, currentPair)" :key="'col-' + currentCol + '-' + idx">
@@ -315,17 +330,20 @@
                         <template x-for="n in [1,2,3,4,5,6,7,8,9]" :key="'tnum-' + n">
                             <button type="button"
                                     @click="inputDigit(n)"
-                                    class="min-h-[56px] rounded-xl swiss-btn-secondary font-mono text-xl font-bold hover:border-accent hover:text-accent-text active:scale-95"
+                                    :disabled="isTransitionPause"
+                                    class="min-h-[56px] rounded-xl swiss-btn-secondary font-mono text-xl font-bold hover:border-accent hover:text-accent-text active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
                                     x-text="n"></button>
                         </template>
                         <button type="button"
                                 @click="skipCurrentPair()"
-                                class="min-h-[56px] rounded-xl swiss-btn-secondary text-xs font-semibold text-ink-muted active:scale-95">
+                                :disabled="isTransitionPause"
+                                class="min-h-[56px] rounded-xl swiss-btn-secondary text-xs font-semibold text-ink-muted active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
                             Lewati
                         </button>
                         <button type="button"
                                 @click="inputDigit(0)"
-                                class="min-h-[56px] rounded-xl swiss-btn-secondary font-mono text-xl font-bold hover:border-accent hover:text-accent-text active:scale-95">
+                                :disabled="isTransitionPause"
+                                class="min-h-[56px] rounded-xl swiss-btn-secondary font-mono text-xl font-bold hover:border-accent hover:text-accent-text active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
                             0
                         </button>
                         <div class="min-h-[56px] rounded-xl bg-surface-subtle/60 border border-rule-subtle flex flex-col items-center justify-center text-[10px] font-mono text-ink-muted pointer-events-none select-none">
@@ -335,7 +353,7 @@
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-surface-subtle/70 border border-rule-subtle text-[11px] text-ink-muted leading-relaxed pointer-events-none select-none">
-                        Setiap lajur otomatis berganti setiap <strong class="text-ink" x-text="config.intervalDetik + ' detik'"></strong>. Kerjakan secepat dan seteliti mungkin hingga seluruh <span x-text="config.jumlahLajur"></span> lajur berakhir.
+                        Setiap lajur berjalan <strong class="text-ink" x-text="config.intervalDetik + ' detik'"></strong> dengan jeda <strong class="text-ink" x-text="config.jedaPerpindahanDetik + ' detik'"></strong> saat perpindahan lajur agar input tetap terkendali hingga seluruh <span x-text="config.jumlahLajur"></span> lajur berakhir.
                     </div>
                 </div>
             </div>
